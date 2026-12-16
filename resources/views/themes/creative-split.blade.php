@@ -10,8 +10,9 @@
   <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ asset('assets/vendor/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
   <style>
-    body { font-family: "{{ $portfolio->font_family ?: 'Poppins' }}", sans-serif; color: #18181b; }
-    .split-left { background: {{ $accent }}; color: #fff; min-height: 85vh; }
+    body { font-family: "{{ $portfolio->font_family ?: 'Poppins' }}", sans-serif; color: #18181b; overflow-x: clip; overflow-wrap: anywhere; }
+    .split-left { background: {{ $accent }}; color: #fff; }
+    @media (min-width: 992px) { .split-left { min-height: 85vh; } }
     .accent { color: {{ $accent }}; }
   </style>
 </head>
@@ -19,7 +20,7 @@
   @include('themes.partials.preview-banner')
   <div class="container-fluid p-0">
     <div class="row g-0">
-      <div class="col-lg-5 split-left p-5 d-flex flex-column justify-content-between">
+      <div class="col-lg-5 split-left p-4 p-lg-5 d-flex flex-column justify-content-between">
         <div class="d-flex justify-content-between align-items-center">
           <span class="fw-bold fs-5">{{ $user->username }}.</span>
           <div class="d-flex gap-2">
@@ -38,7 +39,7 @@
         </div>
         <div class="small opacity-75">{{ $portfolio->city }} &bull; {{ $portfolio->email }}</div>
       </div>
-      <div class="col-lg-7 p-5 bg-white d-flex align-items-center justify-content-center">
+      <div class="col-lg-7 p-4 p-lg-5 bg-white d-flex align-items-center justify-content-center">
         <div class="text-center">
           <img src="{{ $portfolio->profileImageUrl() }}" class="img-fluid rounded-4 shadow" style="max-height:420px;object-fit:cover;" alt="{{ $portfolio->full_name }}">
         </div>

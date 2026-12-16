@@ -10,7 +10,7 @@
   <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ asset('assets/vendor/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
   <style>
-    body { background: #f8fafc; font-family: "{{ $portfolio->font_family ?: 'Open Sans' }}", sans-serif; color: #1e293b; }
+    body { background: #f8fafc; font-family: "{{ $portfolio->font_family ?: 'Open Sans' }}", sans-serif; color: #1e293b; overflow-x: clip; overflow-wrap: anywhere; }
     .exec-header { background: #0f172a; color: #fff; border-bottom: 4px solid {{ $accent }}; }
     .exec-title { font-family: 'Merriweather', serif; }
     .accent { color: {{ $accent }}; }

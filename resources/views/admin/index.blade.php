@@ -8,12 +8,12 @@
   <link href="{{ asset('assets/vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
   <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <style>
-    body { font-family: "Open Sans", sans-serif; background: #f1f5f9; }
-    .sidebar { width: 250px; background: #040b14; min-height: 100vh; color: #fff; position: fixed; top: 0; left: 0; }
+    body { font-family: "Open Sans", sans-serif; background: #f1f5f9; overflow-x: clip; }
+    .sidebar { width: 250px; background: #040b14; min-height: 100vh; color: #fff; position: fixed; top: 0; left: 0; z-index: 100; }
     .main-wrap { margin-left: 250px; padding: 28px; }
     .sidebar .nav-link { color: #a8a9b4; border-radius: 8px; padding: 10px 14px; margin-bottom: 4px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
     .sidebar .nav-link.active, .sidebar .nav-link:hover { color: #fff; background: rgba(20,157,221,.2); }
-    .card-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px; }
+    .card-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: clamp(16px, 3vw, 22px); }
     @media (max-width: 991px) {
       .sidebar { position: static; width: 100%; min-height: auto; }
       .main-wrap { margin-left: 0; padding: 16px; }
@@ -23,21 +23,28 @@
 <body>
   <aside class="sidebar p-3 d-flex flex-column justify-content-between">
     <div>
-      <div class="py-3 px-2 border-bottom border-secondary border-opacity-25 mb-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-shield-lock text-info me-2"></i>Admin Panel</h5>
-        <small class="text-white-50">PortfolioHub Control</small>
+      <div class="d-flex align-items-center justify-content-between py-2 px-2 border-bottom border-secondary border-opacity-25 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-shield-lock text-info me-2"></i>Admin Panel</h5>
+          <small class="text-white-50">PortfolioHub Control</small>
+        </div>
+        <button class="btn btn-outline-light btn-sm d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#adminSidebarMenu" aria-label="Toggle admin menu">
+          <i class="bi bi-list fs-5"></i>
+        </button>
       </div>
-      <nav class="nav flex-column">
-        @foreach(['analytics'=>['Analytics','bi-graph-up'],'users'=>['Users','bi-people'],'portfolios'=>['Portfolios','bi-collection'],'themes'=>['Themes','bi-palette'],'plans'=>['Plans','bi-credit-card']] as $k => [$lbl, $ico])
-          <a href="{{ route('admin.dashboard', ['tab' => $k]) }}" class="nav-link {{ $tab === $k ? 'active' : '' }}">
-            <i class="bi {{ $ico }}"></i> {{ $lbl }}
-          </a>
-        @endforeach
-      </nav>
-    </div>
-    <div class="d-grid gap-2">
-      <a href="{{ route('home') }}" class="btn btn-outline-light btn-sm">Public Site</a>
-      <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-outline-danger btn-sm w-100">Logout</button></form>
+      <div class="collapse d-lg-block" id="adminSidebarMenu">
+        <nav class="nav flex-column">
+          @foreach(['analytics'=>['Analytics','bi-graph-up'],'users'=>['Users','bi-people'],'portfolios'=>['Portfolios','bi-collection'],'themes'=>['Themes','bi-palette'],'plans'=>['Plans','bi-credit-card']] as $k => [$lbl, $ico])
+            <a href="{{ route('admin.dashboard', ['tab' => $k]) }}" class="nav-link {{ $tab === $k ? 'active' : '' }}">
+              <i class="bi {{ $ico }}"></i> {{ $lbl }}
+            </a>
+          @endforeach
+        </nav>
+        <div class="d-grid gap-2 mt-3 pt-3 border-top border-secondary border-opacity-25">
+          <a href="{{ route('home') }}" class="btn btn-outline-light btn-sm">Public Site</a>
+          <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-outline-danger btn-sm w-100">Logout</button></form>
+        </div>
+      </div>
     </div>
   </aside>
 
@@ -215,5 +222,6 @@
       </div>
     @endif
   </main>
+  <script src="{{ asset('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 </body>
 </html>

@@ -9,10 +9,10 @@
   <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ asset('assets/vendor/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
   <style>
-    body { font-family: "Open Sans", sans-serif; color: #272829; background: #f8fafc; }
+    body { font-family: "Open Sans", sans-serif; color: #272829; background: #f8fafc; overflow-x: clip; }
     h1, h2, h3, h4, h5 { font-family: "Raleway", sans-serif; }
     .navbar-brand { font-family: "Poppins", sans-serif; font-weight: 700; color: #040b14 !important; }
-    .hero-banner { background: linear-gradient(135deg, #040b14 0%, #173b6c 60%, #149ddd 100%); color: #fff; padding: 90px 0 80px; }
+    .hero-banner { background: linear-gradient(135deg, #040b14 0%, #173b6c 60%, #149ddd 100%); color: #fff; padding: clamp(48px, 8vw, 90px) 0; overflow-x: clip; }
     .btn-accent { background: #149ddd; color: #fff; border: none; }
     .btn-accent:hover { background: #0f88c2; color: #fff; }
     .theme-card, .user-card { border: 1px solid #e2e8f0; border-radius: 12px; transition: transform .2s, box-shadow .2s; background: #fff; }
@@ -55,7 +55,7 @@
 
   <section class="hero-banner">
     <div class="container">
-      <div class="row align-items-center g-5">
+      <div class="row align-items-center g-4 g-lg-5">
         <div class="col-lg-7">
           <span class="badge bg-info text-dark mb-3 px-3 py-2 rounded-pill">Multi-User Laravel &amp; MySQL Platform</span>
           <h1 class="display-5 fw-bold mb-3">Build &amp; Publish Your Dynamic Developer Portfolio in Minutes</h1>

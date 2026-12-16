@@ -10,7 +10,7 @@
   <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ asset('assets/vendor/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
   <style>
-    body { background: #0d1117; color: #c9d1d9; font-family: "{{ $portfolio->font_family ?: 'Inter' }}", sans-serif; }
+    body { background: #0d1117; color: #c9d1d9; font-family: "{{ $portfolio->font_family ?: 'Inter' }}", sans-serif; overflow-x: clip; }
     .mono { font-family: 'JetBrains Mono', monospace; }
     .accent { color: {{ $accent }}; }
     .dev-card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; }
@@ -22,15 +22,20 @@
 </head>
 <body>
   @include('themes.partials.preview-banner')
-  <nav class="navbar navbar-expand-lg border-bottom border-secondary border-opacity-25 py-3 sticky-top" style="background:#0d1117;">
+  <nav class="navbar navbar-expand-lg navbar-dark border-bottom border-secondary border-opacity-25 py-3 sticky-top" style="background:#0d1117;">
     <div class="container">
       <a class="navbar-brand text-white mono fw-bold" href="#"><span class="accent">~/</span>{{ $user->username }}</a>
-      <div class="d-flex gap-3 small mono">
-        <a class="nav-link" href="#about">about()</a>
-        <a class="nav-link" href="#skills">skills[]</a>
-        <a class="nav-link" href="#experience">exp</a>
-        <a class="nav-link" href="#projects">projects</a>
-        <a class="nav-link" href="#contact">contact</a>
+      <button class="navbar-toggler border-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#devNav" aria-controls="devNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="devNav">
+        <div class="navbar-nav ms-auto gap-lg-3 small mono pt-2 pt-lg-0">
+          <a class="nav-link" href="#about">about()</a>
+          <a class="nav-link" href="#skills">skills[]</a>
+          <a class="nav-link" href="#experience">exp</a>
+          <a class="nav-link" href="#projects">projects</a>
+          <a class="nav-link" href="#contact">contact</a>
+        </div>
       </div>
     </div>
   </nav>
@@ -140,5 +145,6 @@
       @include('themes.partials.contact-form', ['accent' => $accent])
     </section>
   </main>
+  <script src="{{ asset('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 </body>
 </html>

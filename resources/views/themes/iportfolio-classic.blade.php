@@ -41,6 +41,9 @@
     .resume .resume-item { border-left-color: var(--secondary-accent); }
     .resume .resume-item::before { border-color: var(--secondary-accent); }
     .preview-banner { position: fixed; top: 12px; right: 64px; z-index: 9999; }
+    @media (max-width: 1199px) {
+      .preview-banner { left: 15px; right: auto; top: 15px; }
+    }
   </style>
 </head>
 

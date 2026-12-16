@@ -10,8 +10,9 @@
   <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ asset('assets/vendor/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
   <style>
-    body { background: #faf8f5; color: #292524; font-family: "{{ $portfolio->font_family ?: 'Source Sans 3' }}", sans-serif; }
+    body { background: #faf8f5; color: #292524; font-family: "{{ $portfolio->font_family ?: 'Source Sans 3' }}", sans-serif; overflow-x: clip; overflow-wrap: anywhere; }
     h1, h2, h3, h4 { font-family: 'Playfair Display', serif; }
+    h1.display-3 { font-size: clamp(2rem, 5vw, 3.75rem); }
     .accent { color: {{ $accent }}; }
     .editorial-rule { border-top: 2px solid #292524; border-bottom: 1px solid #d6d3d1; padding: 14px 0; }
   </style>
@@ -41,7 +42,7 @@
       </div>
     </section>
 
-    <section class="row g-5 mb-5 pt-4 border-top">
+    <section class="row g-4 g-lg-5 mb-5 pt-4 border-top">
       <div class="col-md-6">
         <h3 class="mb-3">Experience</h3>
         @foreach($user->experiences as $exp)

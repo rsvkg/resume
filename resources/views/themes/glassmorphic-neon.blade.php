@@ -15,6 +15,8 @@
       background: radial-gradient(circle at top left, #3b0764, #090d16 55%, #0f172a 100%);
       color: #f8fafc;
       font-family: "{{ $portfolio->font_family ?: 'Poppins' }}", sans-serif;
+      overflow-x: clip;
+      overflow-wrap: anywhere;
     }
     .glass {
       background: rgba(255, 255, 255, 0.06);

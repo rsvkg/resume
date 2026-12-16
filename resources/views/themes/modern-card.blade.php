@@ -10,7 +10,7 @@
   <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ asset('assets/vendor/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
   <style>
-    body { background: #f1f5f9; font-family: "{{ $portfolio->font_family ?: 'Open Sans' }}", sans-serif; color: #1e293b; }
+    body { background: #f1f5f9; font-family: "{{ $portfolio->font_family ?: 'Open Sans' }}", sans-serif; color: #1e293b; overflow-x: clip; overflow-wrap: anywhere; }
     .bento { background: #fff; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 20px rgba(15,23,42,.04); }
     .accent { color: {{ $accent }}; }
   </style>

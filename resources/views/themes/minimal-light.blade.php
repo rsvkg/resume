@@ -10,11 +10,11 @@
   <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ asset('assets/vendor/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
   <style>
-    body { font-family: "{{ $portfolio->font_family ?: 'Inter' }}", sans-serif; color: #0f172a; background: #ffffff; }
+    body { font-family: "{{ $portfolio->font_family ?: 'Inter' }}", sans-serif; color: #0f172a; background: #ffffff; overflow-x: clip; }
     .accent { color: {{ $accent }}; }
     .bg-accent { background: {{ $accent }}; }
     .border-accent { border-color: {{ $accent }} !important; }
-    .section-pad { padding: 72px 0; border-bottom: 1px solid #f1f5f9; }
+    .section-pad { padding: clamp(44px, 6vw, 72px) 0; border-bottom: 1px solid #f1f5f9; overflow-x: clip; overflow-wrap: anywhere; }
     .skill-bar { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
     .skill-fill { height: 100%; background: {{ $accent }}; border-radius: 99px; }
   </style>
@@ -40,7 +40,7 @@
 
   <header id="top" class="section-pad">
     <div class="container">
-      <div class="row align-items-center g-5">
+      <div class="row align-items-center g-4 g-lg-5">
         <div class="col-lg-8">
           <p class="text-uppercase small fw-bold accent mb-2">{{ $portfolio->headline }}</p>
           <h1 class="display-4 fw-bold mb-3">{{ $portfolio->full_name }}</h1>
@@ -99,7 +99,7 @@
 
   <section id="resume" class="section-pad bg-light bg-opacity-50">
     <div class="container">
-      <div class="row g-5">
+      <div class="row g-4 g-lg-5">
         <div class="col-lg-6">
           <h2 class="h4 fw-bold mb-4">Experience</h2>
           @foreach($user->experiences as $exp)

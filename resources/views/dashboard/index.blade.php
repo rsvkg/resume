@@ -9,13 +9,13 @@
   <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ asset('assets/vendor/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
   <style>
-    body { font-family: "Open Sans", sans-serif; background: #f5f8fd; color: #272829; }
+    body { font-family: "Open Sans", sans-serif; background: #f5f8fd; color: #272829; overflow-x: clip; }
     .sidebar { width: 270px; background: #040b14; min-height: 100vh; color: #fff; position: fixed; top: 0; left: 0; overflow-y: auto; z-index: 100; }
     .main-wrap { margin-left: 270px; padding: 28px; }
     .sidebar .nav-link { color: #a8a9b4; border-radius: 8px; padding: 10px 14px; margin-bottom: 4px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
     .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background: rgba(20, 157, 221, 0.18); }
     .sidebar .nav-link.active i { color: #149ddd; }
-    .card-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; }
+    .card-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: clamp(16px, 3vw, 24px); }
     .btn-accent { background: #149ddd; color: #fff; border: none; }
     .btn-accent:hover { background: #0f88c2; color: #fff; }
     @media (max-width: 991px) {
@@ -27,7 +27,20 @@
 <body>
   <aside class="sidebar p-3 d-flex flex-column justify-content-between">
     <div>
-      <div class="text-center py-3 border-bottom border-secondary border-opacity-25 mb-3">
+      <div class="d-flex d-lg-none align-items-center justify-content-between py-1">
+        <div class="d-flex align-items-center gap-2">
+          <img src="{{ $user->portfolio->profileImageUrl() }}" class="rounded-circle border border-2 border-secondary" width="38" height="38" style="object-fit:cover;" alt="{{ $user->name }}">
+          <div>
+            <div class="fw-bold small lh-sm">{{ $user->portfolio->full_name }}</div>
+            <small class="text-info" style="font-size:11px;">/{{ $user->username }}</small>
+          </div>
+        </div>
+        <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#dashSidebarMenu" aria-expanded="false" aria-label="Toggle dashboard menu">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+      </div>
+
+      <div class="d-none d-lg-block text-center py-3 border-bottom border-secondary border-opacity-25 mb-3">
         <img src="{{ $user->portfolio->profileImageUrl() }}" class="rounded-circle border border-3 border-secondary mb-2" width="76" height="76" style="object-fit:cover;" alt="{{ $user->name }}">
         <h6 class="fw-bold mb-0">{{ $user->portfolio->full_name }}</h6>
         <small class="text-info">/{{ $user->username }}</small>
@@ -48,29 +61,31 @@
         ];
       @endphp
 
-      <nav class="nav flex-column">
-        @foreach($tabs as $key => [$label, $icon])
-          <a href="{{ route('dashboard', ['tab' => $key]) }}" class="nav-link {{ $tab === $key ? 'active' : '' }}">
-            <i class="bi {{ $icon }}"></i> <span>{{ $label }}</span>
-            @if($key === 'messages' && $user->contactMessages->where('is_read', false)->count() > 0)
-              <span class="badge bg-danger ms-auto">{{ $user->contactMessages->where('is_read', false)->count() }}</span>
-            @endif
-          </a>
-        @endforeach
-      </nav>
-    </div>
+      <div class="collapse d-lg-block mt-3 mt-lg-0" id="dashSidebarMenu">
+        <nav class="nav flex-column">
+          @foreach($tabs as $key => [$label, $icon])
+            <a href="{{ route('dashboard', ['tab' => $key]) }}" class="nav-link {{ $tab === $key ? 'active' : '' }}">
+              <i class="bi {{ $icon }}"></i> <span>{{ $label }}</span>
+              @if($key === 'messages' && $user->contactMessages->where('is_read', false)->count() > 0)
+                <span class="badge bg-danger ms-auto">{{ $user->contactMessages->where('is_read', false)->count() }}</span>
+              @endif
+            </a>
+          @endforeach
+        </nav>
 
-    <div class="pt-3 border-top border-secondary border-opacity-25 d-grid gap-2">
-      <a href="{{ route('portfolio.show', $user->username) }}?preview=1" target="_blank" class="btn btn-outline-info btn-sm">
-        <i class="bi bi-eye me-1"></i> Preview Portfolio
-      </a>
-      @if($user->isAdmin())
-        <a href="{{ route('admin.dashboard') }}" class="btn btn-warning btn-sm">Admin Panel</a>
-      @endif
-      <form method="POST" action="{{ route('logout') }}">
-        @csrf
-        <button class="btn btn-outline-danger btn-sm w-100" type="submit">Logout</button>
-      </form>
+        <div class="pt-3 mt-3 border-top border-secondary border-opacity-25 d-grid gap-2">
+          <a href="{{ route('portfolio.show', $user->username) }}?preview=1" target="_blank" class="btn btn-outline-info btn-sm">
+            <i class="bi bi-eye me-1"></i> Preview Portfolio
+          </a>
+          @if($user->isAdmin())
+            <a href="{{ route('admin.dashboard') }}" class="btn btn-warning btn-sm">Admin Panel</a>
+          @endif
+          <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button class="btn btn-outline-danger btn-sm w-100" type="submit">Logout</button>
+          </form>
+        </div>
+      </div>
     </div>
   </aside>
 
@@ -181,8 +196,8 @@
           <div class="card-box">
             <h5 class="fw-bold mb-3">Your Skills ({{ $user->skills->count() }})</h5>
             @foreach($user->skills as $skill)
-              <div class="d-flex align-items-center justify-content-between border-bottom py-2 gap-2">
-                <form method="POST" action="{{ route('dashboard.skills.update', $skill) }}" class="d-flex align-items-center gap-2 flex-grow-1">
+              <div class="d-flex flex-wrap align-items-center justify-content-between border-bottom py-2 gap-2">
+                <form method="POST" action="{{ route('dashboard.skills.update', $skill) }}" class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
                   @csrf @method('PUT')
                   <input type="text" name="name" value="{{ $skill->name }}" class="form-control form-control-sm" style="max-width:180px;" required>
                   <input type="number" name="percentage" value="{{ $skill->percentage }}" min="1" max="100" class="form-control form-control-sm" style="max-width:85px;" required>
