@@ -60,6 +60,11 @@ class User extends Authenticatable
         return $this->hasOne(Portfolio::class);
     }
 
+    public function resume(): HasOne
+    {
+        return $this->hasOne(Resume::class);
+    }
+
     public function skills(): HasMany
     {
         return $this->hasMany(Skill::class)->orderBy('sort_order')->orderBy('id');

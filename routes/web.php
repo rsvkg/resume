@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicPortfolioController;
+use App\Http\Controllers\ResumeController;
 use Illuminate\Support\Facades\Route;
 
 // Public Landing Page
@@ -69,6 +70,16 @@ Route::middleware(['auth', 'active'])->prefix('dashboard')->name('dashboard')->g
     // Messages
     Route::post('/messages/{message}/read', [DashboardController::class, 'markMessageRead'])->name('.messages.read');
     Route::delete('/messages/{message}', [DashboardController::class, 'destroyMessage'])->name('.messages.destroy');
+
+    // Resume Upload, Builder & Download
+    Route::post('/resume/upload', [ResumeController::class, 'upload'])->name('.resume.upload');
+    Route::get('/resume/uploaded/preview', [ResumeController::class, 'previewUploaded'])->name('.resume.uploaded.preview');
+    Route::get('/resume/uploaded/download', [ResumeController::class, 'downloadUploaded'])->name('.resume.uploaded.download');
+    Route::delete('/resume/uploaded', [ResumeController::class, 'deleteUploaded'])->name('.resume.uploaded.delete');
+    Route::post('/resume/settings', [ResumeController::class, 'updateSettings'])->name('.resume.settings');
+    Route::get('/resume/preview', [ResumeController::class, 'previewGenerated'])->name('.resume.preview');
+    Route::get('/resume/download/pdf', [ResumeController::class, 'downloadPdf'])->name('.resume.download.pdf');
+    Route::get('/resume/download/docx', [ResumeController::class, 'downloadDocx'])->name('.resume.download.docx');
 });
 
 // Admin Panel

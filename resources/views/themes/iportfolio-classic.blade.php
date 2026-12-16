@@ -87,7 +87,7 @@
             <li><a href="#services" class="nav-link scrollto"><i class="bx bx-server"></i> <span>Services</span></a></li>
           @endif
           <li><a href="#contact" class="nav-link scrollto"><i class="bx bx-envelope"></i> <span>Contact</span></a></li>
-          @if($portfolio->resume_pdf)
+          @if($user->resume?->show_download_button ?? true)
             <li><a href="{{ route('portfolio.resume', $user->username) }}" class="nav-link"><i class="bx bx-download"></i> <span>Download CV</span></a></li>
           @endif
         </ul>

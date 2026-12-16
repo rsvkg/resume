@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\ContactMessage;
 use App\Models\PortfolioView;
+use App\Models\Resume;
 use App\Models\Theme;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -32,6 +34,7 @@ class PublicPortfolioController extends Controller
     {
         $user = User::with([
             'portfolio',
+            'resume',
             'selectedTheme',
             'skills',
             'experiences',
@@ -105,15 +108,29 @@ class PublicPortfolioController extends Controller
         return back()->with('contact_success', 'Your message has been sent to ' . ($user->portfolio?->full_name ?? $user->name) . '. Thank you!');
     }
 
-    public function downloadResume(string $username): StreamedResponse|RedirectResponse
+    public function downloadResume(string $username): StreamedResponse|Response
     {
-        $user = User::with('portfolio')->where('username', strtolower($username))->where('is_active', true)->firstOrFail();
-        $pdf = $user->portfolio?->resume_pdf;
+        $user = User::with(['portfolio', 'resume'])->where('username', strtolower($username))->where('is_active', true)->firstOrFail();
+        $portfolio = $user->portfolio;
+        $resume = $user->resume;
 
-        if (!$pdf || !Storage::disk('public')->exists($pdf)) {
-            abort(404, 'Resume PDF not uploaded.');
+        if (!$portfolio || (!$portfolio->is_published && Auth::id() !== $user->id)) {
+            abort(404);
         }
 
-        return Storage::disk('public')->download($pdf, $user->username . '-resume.pdf');
+        if ($resume && !$resume->show_download_button && Auth::id() !== $user->id) {
+            abort(403, 'Resume download is disabled by the portfolio owner.');
+        }
+
+        if ($resume && $resume->public_resume_source === 'uploaded' && $resume->uploaded_file_path && Storage::disk('local')->exists($resume->uploaded_file_path)) {
+            return Storage::disk('local')->download($resume->uploaded_file_path, $resume->uploaded_file_name);
+        }
+
+        if ($portfolio->resume_pdf && Storage::disk('public')->exists($portfolio->resume_pdf) && (!$resume || $resume->public_resume_source === 'uploaded')) {
+            return Storage::disk('public')->download($portfolio->resume_pdf, $user->username . '-resume.pdf');
+        }
+
+        $resume = $resume ?? Resume::forUser($user);
+        return ResumeController::buildPdf($user, $resume)->download($user->username . '-resume.pdf');
     }
 }

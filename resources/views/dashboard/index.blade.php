@@ -52,6 +52,7 @@
           'profile' => ['Profile & About', 'bi-person-lines-fill'],
           'skills' => ['Skills', 'bi-bar-chart-fill'],
           'resume' => ['Experience & Edu', 'bi-file-earmark-text'],
+          'resume-manager' => ['Resume Manager', 'bi-file-earmark-pdf'],
           'projects' => ['Projects', 'bi-kanban'],
           'services' => ['Services', 'bi-briefcase'],
           'credentials' => ['Certs & Awards', 'bi-award'],
@@ -663,6 +664,142 @@
         @empty
           <p class="text-muted mb-0">No contact messages yet.</p>
         @endforelse
+      </div>
+
+    @elseif($tab === 'resume-manager')
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+          <h4 class="fw-bold mb-0">Resume Manager &amp; A4 Builder</h4>
+          <small class="text-muted">Upload an existing CV (PDF/DOC/DOCX) or generate a customized A4 resume from your profile.</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ route('dashboard.resume.download.pdf') }}" class="btn btn-accent btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</a>
+          <a href="{{ route('dashboard.resume.download.docx') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-earmark-word me-1"></i>Download DOCX</a>
+          <button type="button" onclick="document.getElementById('resumePreviewFrame').contentWindow.print()" class="btn btn-outline-dark btn-sm"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-5 d-grid gap-4">
+          <div class="card-box">
+            <h5 class="fw-bold mb-3"><i class="bi bi-cloud-upload text-info me-2"></i>Upload Existing Resume</h5>
+            @if($resume->uploaded_file_path)
+              <div class="p-3 bg-light rounded border mb-3">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <div class="fw-bold small text-break">{{ $resume->uploaded_file_name }}</div>
+                    <span class="badge bg-info text-dark text-uppercase">{{ $resume->uploaded_file_type }}</span>
+                    <span class="small text-muted ms-1">{{ $resume->formattedFileSize() }}</span>
+                  </div>
+                  <form method="POST" action="{{ route('dashboard.resume.uploaded.delete') }}">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-outline-danger btn-sm" title="Delete uploaded resume"><i class="bi bi-trash"></i></button>
+                  </form>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                  @if($resume->uploaded_file_type === 'pdf')
+                    <a href="{{ route('dashboard.resume.uploaded.preview') }}" target="_blank" class="btn btn-outline-dark btn-sm"><i class="bi bi-eye me-1"></i>Preview PDF</a>
+                  @endif
+                  <a href="{{ route('dashboard.resume.uploaded.download') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-download me-1"></i>Download Original</a>
+                </div>
+              </div>
+            @else
+              <p class="small text-muted">No custom resume file uploaded yet.</p>
+            @endif
+
+            <form method="POST" action="{{ route('dashboard.resume.upload') }}" enctype="multipart/form-data">
+              @csrf
+              <label class="form-label small fw-semibold">{{ $resume->uploaded_file_path ? 'Replace Uploaded File' : 'Select File' }} (PDF, DOC, DOCX — max 5MB)</label>
+              <div class="input-group input-group-sm">
+                <input type="file" name="resume_file" class="form-control" accept=".pdf,.doc,.docx" required>
+                <button class="btn btn-accent" type="submit">{{ $resume->uploaded_file_path ? 'Replace' : 'Upload' }}</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card-box">
+            <h5 class="fw-bold mb-3"><i class="bi bi-sliders text-info me-2"></i>Builder &amp; Customization</h5>
+            <form method="POST" action="{{ route('dashboard.resume.settings') }}" class="row g-3">
+              @csrf
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Template</label>
+                <select name="template" class="form-select form-select-sm">
+                  @foreach(\App\Models\Resume::TEMPLATES as $slug => $label)
+                    <option value="{{ $slug }}" {{ $resume->template === $slug ? 'selected' : '' }}>{{ $label }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Font Family</label>
+                <select name="font_family" class="form-select form-select-sm">
+                  @foreach(['DejaVu Sans' => 'Sans (DejaVu)', 'Helvetica' => 'Helvetica', 'Times-Roman' => 'Serif (Times)', 'Courier' => 'Monospace'] as $fk => $fl)
+                    <option value="{{ $fk }}" {{ $resume->font_family === $fk ? 'selected' : '' }}>{{ $fl }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Font Size (pt)</label>
+                <input type="number" name="font_size" min="9" max="14" value="{{ $resume->font_size }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Primary Color</label>
+                <input type="color" name="primary_color" value="{{ $resume->primary_color }}" class="form-control form-control-color form-control-sm w-100">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Public CV Source</label>
+                <select name="public_resume_source" class="form-select form-select-sm">
+                  <option value="generated" {{ $resume->public_resume_source === 'generated' ? 'selected' : '' }}>Generated PDF</option>
+                  <option value="uploaded" {{ $resume->public_resume_source === 'uploaded' ? 'selected' : '' }}>Uploaded File</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Languages</label>
+                <input type="text" name="languages" value="{{ $resume->languages }}" class="form-control form-control-sm" placeholder="e.g. English, Hindi">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Custom Summary (leave blank to use profile summary)</label>
+                <textarea name="custom_summary" rows="2" class="form-control form-control-sm">{{ $resume->custom_summary }}</textarea>
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold d-block">Included Sections</label>
+                @php $vis = $resume->visible_sections ?? \App\Models\Resume::DEFAULT_SECTIONS; @endphp
+                @foreach(\App\Models\Resume::DEFAULT_SECTIONS as $sec)
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="visible_sections[]" value="{{ $sec }}" id="sec_{{ $sec }}" {{ in_array($sec, $vis, true) ? 'checked' : '' }}>
+                    <label class="form-check-label small" for="sec_{{ $sec }}">{{ ucfirst($sec) }}</label>
+                  </div>
+                @endforeach
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Section Order (comma-separated)</label>
+                <input type="text" name="section_order_input" value="{{ implode(',', $resume->section_order ?? \App\Models\Resume::DEFAULT_SECTIONS) }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-12">
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="checkbox" name="show_photo" value="1" id="show_photo" {{ $resume->show_photo ? 'checked' : '' }}>
+                  <label class="form-check-label small" for="show_photo">Show Profile Photo</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="checkbox" name="show_download_button" value="1" id="show_download_button" {{ $resume->show_download_button ? 'checked' : '' }}>
+                  <label class="form-check-label small" for="show_download_button">Show Download Button on Public Portfolio</label>
+                </div>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-accent w-100 btn-sm">Save &amp; Regenerate Preview</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="card-box h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold mb-0">Live A4 Resume Preview</h5>
+              <a href="{{ route('dashboard.resume.preview') }}" target="_blank" class="small text-info">Open Full Screen &rarr;</a>
+            </div>
+            <iframe id="resumePreviewFrame" src="{{ route('dashboard.resume.preview') }}" style="width:100%;height:780px;border:1px solid #cbd5e1;border-radius:8px;background:#e2e8f0;"></iframe>
+          </div>
+        </div>
       </div>
     @endif
   </main>

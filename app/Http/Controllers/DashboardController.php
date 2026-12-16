@@ -9,6 +9,7 @@ use App\Models\Education;
 use App\Models\Experience;
 use App\Models\ProfileStat;
 use App\Models\Project;
+use App\Models\Resume;
 use App\Models\Service;
 use App\Models\Skill;
 use App\Models\SocialLink;
@@ -26,6 +27,7 @@ class DashboardController extends Controller
     {
         $user = Auth::user()->load([
             'portfolio',
+            'resume',
             'selectedTheme',
             'plan',
             'skills',
@@ -42,9 +44,10 @@ class DashboardController extends Controller
         ]);
 
         $themes = Theme::where('is_active', true)->orderBy('sort_order')->get();
+        $resume = Resume::forUser($user);
         $tab = $request->query('tab', 'overview');
 
-        return view('dashboard.index', compact('user', 'themes', 'tab'));
+        return view('dashboard.index', compact('user', 'themes', 'resume', 'tab'));
     }
 
     public function updateProfile(Request $request): RedirectResponse
