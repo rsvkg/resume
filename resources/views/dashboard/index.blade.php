@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Dashboard — {{ $user->name }} | PortfolioHub</title>
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:400,600|Poppins:500,600,700" rel="stylesheet">
+  <link href="{{ asset('assets/vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
+  <link href="{{ asset('assets/vendor/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
+  <style>
+    body { font-family: "Open Sans", sans-serif; background: #f5f8fd; color: #272829; }
+    .sidebar { width: 270px; background: #040b14; min-height: 100vh; color: #fff; position: fixed; top: 0; left: 0; overflow-y: auto; z-index: 100; }
+    .main-wrap { margin-left: 270px; padding: 28px; }
+    .sidebar .nav-link { color: #a8a9b4; border-radius: 8px; padding: 10px 14px; margin-bottom: 4px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+    .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background: rgba(20, 157, 221, 0.18); }
+    .sidebar .nav-link.active i { color: #149ddd; }
+    .card-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; }
+    .btn-accent { background: #149ddd; color: #fff; border: none; }
+    .btn-accent:hover { background: #0f88c2; color: #fff; }
+    @media (max-width: 991px) {
+      .sidebar { position: static; width: 100%; min-height: auto; }
+      .main-wrap { margin-left: 0; padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar p-3 d-flex flex-column justify-content-between">
+    <div>
+      <div class="text-center py-3 border-bottom border-secondary border-opacity-25 mb-3">
+        <img src="{{ $user->portfolio->profileImageUrl() }}" class="rounded-circle border border-3 border-secondary mb-2" width="76" height="76" style="object-fit:cover;" alt="{{ $user->name }}">
+        <h6 class="fw-bold mb-0">{{ $user->portfolio->full_name }}</h6>
+        <small class="text-info">/{{ $user->username }}</small>
+      </div>
+
+      @php
+        $tabs = [
+          'overview' => ['Overview', 'bi-speedometer2'],
+          'profile' => ['Profile & About', 'bi-person-lines-fill'],
+          'skills' => ['Skills', 'bi-bar-chart-fill'],
+          'resume' => ['Experience & Edu', 'bi-file-earmark-text'],
+          'projects' => ['Projects', 'bi-kanban'],
+          'services' => ['Services', 'bi-briefcase'],
+          'credentials' => ['Certs & Awards', 'bi-award'],
+          'socials' => ['Socials & Extras', 'bi-share'],
+          'themes' => ['Themes & Colors', 'bi-palette'],
+          'messages' => ['Messages', 'bi-envelope'],
+        ];
+      @endphp
+
+      <nav class="nav flex-column">
+        @foreach($tabs as $key => [$label, $icon])
+          <a href="{{ route('dashboard', ['tab' => $key]) }}" class="nav-link {{ $tab === $key ? 'active' : '' }}">
+            <i class="bi {{ $icon }}"></i> <span>{{ $label }}</span>
+            @if($key === 'messages' && $user->contactMessages->where('is_read', false)->count() > 0)
+              <span class="badge bg-danger ms-auto">{{ $user->contactMessages->where('is_read', false)->count() }}</span>
+            @endif
+          </a>
+        @endforeach
+      </nav>
+    </div>
+
+    <div class="pt-3 border-top border-secondary border-opacity-25 d-grid gap-2">
+      <a href="{{ route('portfolio.show', $user->username) }}?preview=1" target="_blank" class="btn btn-outline-info btn-sm">
+        <i class="bi bi-eye me-1"></i> Preview Portfolio
+      </a>
+      @if($user->isAdmin())
+        <a href="{{ route('admin.dashboard') }}" class="btn btn-warning btn-sm">Admin Panel</a>
+      @endif
+      <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button class="btn btn-outline-danger btn-sm w-100" type="submit">Logout</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="main-wrap">
+    @if(session('success'))
+      <div class="alert alert-success alert-dismissible fade show">
+        {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    @endif
+    @if($errors->any())
+      <div class="alert alert-danger">
+        @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+      </div>
+    @endif
+
+    @if($tab === 'overview')
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+          <h3 class="fw-bold mb-0">Welcome back, {{ $user->name }}</h3>
+          <small class="text-muted">Public URL: <a href="{{ route('portfolio.show', $user->username) }}" target="_blank">{{ url('/' . $user->username) }}</a></small>
+        </div>
+        <form method="POST" action="{{ route('dashboard.toggle-publish') }}">
+          @csrf
+          <button type="submit" class="btn {{ $user->portfolio->is_published ? 'btn-success' : 'btn-secondary' }}">
+            <i class="bi {{ $user->portfolio->is_published ? 'bi-globe' : 'bi-eye-slash' }} me-1"></i>
+            {{ $user->portfolio->is_published ? 'Published (Click to Unpublish)' : 'Unpublished (Click to Publish)' }}
+          </button>
+        </form>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="card-box"><div class="text-muted small">Total Views</div><div class="fs-3 fw-bold text-info">{{ $user->portfolio->views_count }}</div></div></div>
+        <div class="col-md-3"><div class="card-box"><div class="text-muted small">Skills</div><div class="fs-3 fw-bold">{{ $user->skills->count() }}</div></div></div>
+        <div class="col-md-3"><div class="card-box"><div class="text-muted small">Projects</div><div class="fs-3 fw-bold">{{ $user->projects->count() }}</div></div></div>
+        <div class="col-md-3"><div class="card-box"><div class="text-muted small">Active Theme</div><div class="fs-6 fw-bold mt-2">{{ $user->selectedTheme?->name ?? 'iPortfolio Classic' }}</div></div></div>
+      </div>
+
+      <div class="card-box">
+        <h5 class="fw-bold mb-3">Quick Links</h5>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ route('dashboard', ['tab' => 'profile']) }}" class="btn btn-outline-primary btn-sm">Edit Personal Info</a>
+          <a href="{{ route('dashboard', ['tab' => 'themes']) }}" class="btn btn-outline-primary btn-sm">Switch Theme (8 Available)</a>
+          <a href="{{ route('portfolio.show', $user->username) }}" target="_blank" class="btn btn-accent btn-sm">Open Public Portfolio</a>
+        </div>
+      </div>
+
+    @elseif($tab === 'profile')
+      <div class="card-box">
+        <h4 class="fw-bold mb-4">Profile, About &amp; Contact Settings</h4>
+        <form method="POST" action="{{ route('dashboard.profile.update') }}" enctype="multipart/form-data">
+          @csrf
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label small fw-semibold">Full Name</label><input type="text" name="full_name" class="form-control" value="{{ old('full_name', $user->portfolio->full_name) }}" required></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Headline</label><input type="text" name="headline" class="form-control" value="{{ old('headline', $user->portfolio->headline) }}"></div>
+            <div class="col-12"><label class="form-label small fw-semibold">Hero Typed Titles (comma-separated)</label><input type="text" name="typed_titles" class="form-control" value="{{ old('typed_titles', $user->portfolio->typed_titles) }}"></div>
+            <div class="col-12"><label class="form-label small fw-semibold">Short Bio</label><textarea name="short_bio" rows="2" class="form-control">{{ old('short_bio', $user->portfolio->short_bio) }}</textarea></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">About Title</label><input type="text" name="about_title" class="form-control" value="{{ old('about_title', $user->portfolio->about_title) }}"></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">About Subtitle</label><input type="text" name="about_subtitle" class="form-control" value="{{ old('about_subtitle', $user->portfolio->about_subtitle) }}"></div>
+            <div class="col-12"><label class="form-label small fw-semibold">About Description</label><textarea name="about_description" rows="3" class="form-control">{{ old('about_description', $user->portfolio->about_description) }}</textarea></div>
+            <div class="col-12"><label class="form-label small fw-semibold">Resume Summary</label><textarea name="resume_summary" rows="2" class="form-control">{{ old('resume_summary', $user->portfolio->resume_summary) }}</textarea></div>
+
+            <div class="col-md-3"><label class="form-label small fw-semibold">Birthday</label><input type="text" name="birthday" class="form-control" value="{{ old('birthday', $user->portfolio->birthday) }}"></div>
+            <div class="col-md-3"><label class="form-label small fw-semibold">Age</label><input type="text" name="age" class="form-control" value="{{ old('age', $user->portfolio->age) }}"></div>
+            <div class="col-md-3"><label class="form-label small fw-semibold">Degree</label><input type="text" name="degree" class="form-control" value="{{ old('degree', $user->portfolio->degree) }}"></div>
+            <div class="col-md-3"><label class="form-label small fw-semibold">Phone</label><input type="text" name="phone" class="form-control" value="{{ old('phone', $user->portfolio->phone) }}"></div>
+
+            <div class="col-md-4"><label class="form-label small fw-semibold">Contact Email</label><input type="email" name="email" class="form-control" value="{{ old('email', $user->portfolio->email) }}"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Website</label><input type="text" name="website" class="form-control" value="{{ old('website', $user->portfolio->website) }}"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">City</label><input type="text" name="city" class="form-control" value="{{ old('city', $user->portfolio->city) }}"></div>
+
+            <div class="col-md-6"><label class="form-label small fw-semibold">Address</label><input type="text" name="address" class="form-control" value="{{ old('address', $user->portfolio->address) }}"></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Google Maps Embed URL</label><input type="text" name="map_embed_url" class="form-control" value="{{ old('map_embed_url', $user->portfolio->map_embed_url) }}"></div>
+
+            <div class="col-md-4"><label class="form-label small fw-semibold">Profile Image</label><input type="file" name="profile_image" class="form-control" accept="image/*"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Hero Background Image</label><input type="file" name="hero_image" class="form-control" accept="image/*"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Resume PDF @if($user->portfolio->resume_pdf)<span class="text-success">(Uploaded)</span>@endif</label><input type="file" name="resume_pdf" class="form-control" accept=".pdf"></div>
+
+            <div class="col-12 pt-2">
+              <label class="form-label small fw-semibold d-block">Visible Sections</label>
+              @foreach(['show_facts'=>'Facts/Stats','show_portfolio'=>'Projects','show_services'=>'Services','show_certifications'=>'Certifications','show_awards'=>'Awards','show_testimonials'=>'Testimonials','show_contact_form'=>'Contact Form'] as $field => $label)
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="checkbox" name="{{ $field }}" value="1" id="{{ $field }}" {{ $user->portfolio->$field ? 'checked' : '' }}>
+                  <label class="form-check-label small" for="{{ $field }}">{{ $label }}</label>
+                </div>
+              @endforeach
+            </div>
+          </div>
+          <button type="submit" class="btn btn-accent mt-4 px-4">Save Profile</button>
+        </form>
+      </div>
+
+    @elseif($tab === 'skills')
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="card-box">
+            <h5 class="fw-bold mb-3">Add Skill</h5>
+            <form method="POST" action="{{ route('dashboard.skills.store') }}">
+              @csrf
+              <div class="mb-3"><label class="form-label small">Skill Name</label><input type="text" name="name" class="form-control" required></div>
+              <div class="mb-3"><label class="form-label small">Percentage (1-100)</label><input type="number" name="percentage" min="1" max="100" value="80" class="form-control" required></div>
+              <div class="mb-3"><label class="form-label small">Category</label><input type="text" name="category" value="Technical" class="form-control"></div>
+              <button class="btn btn-accent w-100" type="submit">Add Skill</button>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="card-box">
+            <h5 class="fw-bold mb-3">Your Skills ({{ $user->skills->count() }})</h5>
+            @foreach($user->skills as $skill)
+              <div class="d-flex align-items-center justify-content-between border-bottom py-2 gap-2">
+                <form method="POST" action="{{ route('dashboard.skills.update', $skill) }}" class="d-flex align-items-center gap-2 flex-grow-1">
+                  @csrf @method('PUT')
+                  <input type="text" name="name" value="{{ $skill->name }}" class="form-control form-control-sm" style="max-width:180px;" required>
+                  <input type="number" name="percentage" value="{{ $skill->percentage }}" min="1" max="100" class="form-control form-control-sm" style="max-width:85px;" required>
+                  <button class="btn btn-outline-primary btn-sm" type="submit">Save</button>
+                </form>
+                <form method="POST" action="{{ route('dashboard.skills.destroy', $skill) }}">
+                  @csrf @method('DELETE')
+                  <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            @endforeach
+          </div>
+        </div>
+      </div>
+
+    @elseif($tab === 'resume')
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="card-box mb-4">
+            <h5 class="fw-bold mb-3">Add Work Experience</h5>
+            <form method="POST" action="{{ route('dashboard.experiences.store') }}" class="row g-2">
+              @csrf
+              <div class="col-md-6"><input type="text" name="role" class="form-control form-control-sm" placeholder="Role / Job Title" required></div>
+              <div class="col-md-6"><input type="text" name="company" class="form-control form-control-sm" placeholder="Company" required></div>
+              <div class="col-md-4"><input type="text" name="location" class="form-control form-control-sm" placeholder="Location"></div>
+              <div class="col-md-4"><input type="text" name="start_date" class="form-control form-control-sm" placeholder="Start (e.g. Jan 2023)"></div>
+              <div class="col-md-4"><input type="text" name="end_date" class="form-control form-control-sm" placeholder="End (e.g. Present)"></div>
+              <div class="col-12"><textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Bullet points (one per line)"></textarea></div>
+              <div class="col-12"><input type="text" name="skills_used" class="form-control form-control-sm" placeholder="Skills used"></div>
+              <div class="col-12"><button class="btn btn-accent btn-sm" type="submit">Add Experience</button></div>
+            </form>
+          </div>
+          <div class="card-box">
+            <h6 class="fw-bold mb-3">Experiences</h6>
+            @foreach($user->experiences as $exp)
+              <div class="d-flex justify-content-between align-items-start border-bottom py-2 gap-2">
+                <div><strong>{{ $exp->role }}</strong> at {{ $exp->company }}<div class="small text-muted">{{ $exp->start_date }} - {{ $exp->is_current ? 'Present' : $exp->end_date }}</div></div>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editExp{{ $exp->id }}"><i class="bi bi-pencil"></i></button>
+                  <form method="POST" action="{{ route('dashboard.experiences.destroy', $exp) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+                </div>
+              </div>
+              <div class="modal fade" id="editExp{{ $exp->id }}" tabindex="-1">
+                <div class="modal-dialog"><div class="modal-content">
+                  <form method="POST" action="{{ route('dashboard.experiences.update', $exp) }}">
+                    @csrf @method('PUT')
+                    <div class="modal-header"><h6 class="modal-title fw-bold">Edit Experience</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body row g-2">
+                      <div class="col-md-6"><label class="form-label small mb-1">Role</label><input type="text" name="role" value="{{ $exp->role }}" class="form-control form-control-sm" required></div>
+                      <div class="col-md-6"><label class="form-label small mb-1">Company</label><input type="text" name="company" value="{{ $exp->company }}" class="form-control form-control-sm" required></div>
+                      <div class="col-md-4"><label class="form-label small mb-1">Location</label><input type="text" name="location" value="{{ $exp->location }}" class="form-control form-control-sm"></div>
+                      <div class="col-md-4"><label class="form-label small mb-1">Start Date</label><input type="text" name="start_date" value="{{ $exp->start_date }}" class="form-control form-control-sm"></div>
+                      <div class="col-md-4"><label class="form-label small mb-1">End Date</label><input type="text" name="end_date" value="{{ $exp->end_date }}" class="form-control form-control-sm"></div>
+                      <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_current" value="1" id="cur{{ $exp->id }}" {{ $exp->is_current ? 'checked' : '' }}><label class="form-check-label small" for="cur{{ $exp->id }}">Currently working here</label></div></div>
+                      <div class="col-12"><label class="form-label small mb-1">Description (one bullet per line)</label><textarea name="description" rows="4" class="form-control form-control-sm">{{ $exp->description }}</textarea></div>
+                      <div class="col-12"><label class="form-label small mb-1">Skills Used</label><input type="text" name="skills_used" value="{{ $exp->skills_used }}" class="form-control form-control-sm"></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-accent btn-sm">Save Changes</button></div>
+                  </form>
+                </div></div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="card-box mb-4">
+            <h5 class="fw-bold mb-3">Add Education</h5>
+            <form method="POST" action="{{ route('dashboard.educations.store') }}" class="row g-2">
+              @csrf
+              <div class="col-12"><input type="text" name="degree" class="form-control form-control-sm" placeholder="Degree" required></div>
+              <div class="col-12"><input type="text" name="institution" class="form-control form-control-sm" placeholder="Institution" required></div>
+              <div class="col-md-4"><input type="text" name="start_year" class="form-control form-control-sm" placeholder="Start Year"></div>
+              <div class="col-md-4"><input type="text" name="end_year" class="form-control form-control-sm" placeholder="End Year"></div>
+              <div class="col-md-4"><input type="text" name="grade" class="form-control form-control-sm" placeholder="Grade/CGPA"></div>
+              <div class="col-12"><textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Description"></textarea></div>
+              <div class="col-12"><button class="btn btn-accent btn-sm" type="submit">Add Education</button></div>
+            </form>
+          </div>
+          <div class="card-box">
+            <h6 class="fw-bold mb-3">Education</h6>
+            @foreach($user->educations as $edu)
+              <div class="d-flex justify-content-between align-items-start border-bottom py-2 gap-2">
+                <div><strong>{{ $edu->degree }}</strong><div class="small text-muted">{{ $edu->institution }} ({{ $edu->start_year }}-{{ $edu->end_year }})</div></div>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editEdu{{ $edu->id }}"><i class="bi bi-pencil"></i></button>
+                  <form method="POST" action="{{ route('dashboard.educations.destroy', $edu) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+                </div>
+              </div>
+              <div class="modal fade" id="editEdu{{ $edu->id }}" tabindex="-1">
+                <div class="modal-dialog"><div class="modal-content">
+                  <form method="POST" action="{{ route('dashboard.educations.update', $edu) }}">
+                    @csrf @method('PUT')
+                    <div class="modal-header"><h6 class="modal-title fw-bold">Edit Education</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body row g-2">
+                      <div class="col-12"><label class="form-label small mb-1">Degree</label><input type="text" name="degree" value="{{ $edu->degree }}" class="form-control form-control-sm" required></div>
+                      <div class="col-12"><label class="form-label small mb-1">Institution</label><input type="text" name="institution" value="{{ $edu->institution }}" class="form-control form-control-sm" required></div>
+                      <div class="col-md-4"><label class="form-label small mb-1">Start Year</label><input type="text" name="start_year" value="{{ $edu->start_year }}" class="form-control form-control-sm"></div>
+                      <div class="col-md-4"><label class="form-label small mb-1">End Year</label><input type="text" name="end_year" value="{{ $edu->end_year }}" class="form-control form-control-sm"></div>
+                      <div class="col-md-4"><label class="form-label small mb-1">Grade/CGPA</label><input type="text" name="grade" value="{{ $edu->grade }}" class="form-control form-control-sm"></div>
+                      <div class="col-12"><label class="form-label small mb-1">Description</label><textarea name="description" rows="3" class="form-control form-control-sm">{{ $edu->description }}</textarea></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-accent btn-sm">Save Changes</button></div>
+                  </form>
+                </div></div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+      </div>
+
+    @elseif($tab === 'projects')
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="card-box">
+            <h5 class="fw-bold mb-3">Add Project</h5>
+            <form method="POST" action="{{ route('dashboard.projects.store') }}" enctype="multipart/form-data" class="d-grid gap-2">
+              @csrf
+              <input type="text" name="title" class="form-control form-control-sm" placeholder="Project Title" required>
+              <select name="category" class="form-select form-select-sm"><option value="web">Web</option><option value="app">App</option><option value="card">Card</option></select>
+              <input type="text" name="short_description" class="form-control form-control-sm" placeholder="Short summary">
+              <input type="text" name="technologies" class="form-control form-control-sm" placeholder="Technologies">
+              <input type="url" name="project_url" class="form-control form-control-sm" placeholder="Live URL (optional)">
+              <input type="file" name="image" class="form-control form-control-sm" accept="image/*">
+              <button class="btn btn-accent btn-sm mt-2" type="submit">Add Project</button>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="card-box">
+            <h5 class="fw-bold mb-3">Projects ({{ $user->projects->count() }})</h5>
+            <div class="row g-3">
+              @foreach($user->projects as $project)
+                <div class="col-md-6">
+                  <div class="border rounded p-3 d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                      <span class="badge bg-light text-dark border mb-1">{{ $project->category }}</span>
+                      <div class="fw-bold">{{ $project->title }}</div>
+                      <small class="text-muted">{{ $project->short_description }}</small>
+                    </div>
+                    <div class="d-flex gap-1">
+                      <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editProj{{ $project->id }}"><i class="bi bi-pencil"></i></button>
+                      <form method="POST" action="{{ route('dashboard.projects.destroy', $project) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal fade" id="editProj{{ $project->id }}" tabindex="-1">
+                  <div class="modal-dialog"><div class="modal-content">
+                    <form method="POST" action="{{ route('dashboard.projects.update', $project) }}" enctype="multipart/form-data">
+                      @csrf @method('PUT')
+                      <div class="modal-header"><h6 class="modal-title fw-bold">Edit Project</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                      <div class="modal-body d-grid gap-2">
+                        <div><label class="form-label small mb-1">Title</label><input type="text" name="title" value="{{ $project->title }}" class="form-control form-control-sm" required></div>
+                        <div><label class="form-label small mb-1">Category</label><select name="category" class="form-select form-select-sm"><option value="web" {{ $project->category === 'web' ? 'selected' : '' }}>Web</option><option value="app" {{ $project->category === 'app' ? 'selected' : '' }}>App</option><option value="card" {{ $project->category === 'card' ? 'selected' : '' }}>Card</option></select></div>
+                        <div><label class="form-label small mb-1">Short Summary</label><input type="text" name="short_description" value="{{ $project->short_description }}" class="form-control form-control-sm"></div>
+                        <div><label class="form-label small mb-1">Technologies</label><input type="text" name="technologies" value="{{ $project->technologies }}" class="form-control form-control-sm"></div>
+                        <div><label class="form-label small mb-1">Live URL</label><input type="url" name="project_url" value="{{ $project->project_url }}" class="form-control form-control-sm"></div>
+                        <div><label class="form-label small mb-1">Replace Image (optional)</label><input type="file" name="image" class="form-control form-control-sm" accept="image/*"></div>
+                      </div>
+                      <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-accent btn-sm">Save Changes</button></div>
+                    </form>
+                  </div></div>
+                </div>
+              @endforeach
+            </div>
+          </div>
+        </div>
+      </div>
+
+    @elseif($tab === 'services')
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="card-box">
+            <h5 class="fw-bold mb-3">Add Service</h5>
+            <form method="POST" action="{{ route('dashboard.services.store') }}" class="d-grid gap-2">
+              @csrf
+              <input type="text" name="title" class="form-control form-control-sm" placeholder="Service Title" required>
+              <input type="text" name="icon" class="form-control form-control-sm" value="bi-briefcase" placeholder="Bootstrap Icon (e.g. bi-code-slash)">
+              <textarea name="description" rows="3" class="form-control form-control-sm" placeholder="Description"></textarea>
+              <button class="btn btn-accent btn-sm" type="submit">Add Service</button>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="card-box">
+            <h5 class="fw-bold mb-3">Services</h5>
+            @foreach($user->services as $service)
+              <div class="d-flex justify-content-between align-items-center border-bottom py-2 gap-2">
+                <div><i class="bi {{ $service->icon }} text-info me-2"></i><strong>{{ $service->title }}</strong><div class="small text-muted">{{ $service->description }}</div></div>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editSvc{{ $service->id }}"><i class="bi bi-pencil"></i></button>
+                  <form method="POST" action="{{ route('dashboard.services.destroy', $service) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+                </div>
+              </div>
+              <div class="modal fade" id="editSvc{{ $service->id }}" tabindex="-1">
+                <div class="modal-dialog"><div class="modal-content">
+                  <form method="POST" action="{{ route('dashboard.services.update', $service) }}">
+                    @csrf @method('PUT')
+                    <div class="modal-header"><h6 class="modal-title fw-bold">Edit Service</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body d-grid gap-2">
+                      <div><label class="form-label small mb-1">Title</label><input type="text" name="title" value="{{ $service->title }}" class="form-control form-control-sm" required></div>
+                      <div><label class="form-label small mb-1">Icon</label><input type="text" name="icon" value="{{ $service->icon }}" class="form-control form-control-sm"></div>
+                      <div><label class="form-label small mb-1">Description</label><textarea name="description" rows="3" class="form-control form-control-sm">{{ $service->description }}</textarea></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-accent btn-sm">Save Changes</button></div>
+                  </form>
+                </div></div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+      </div>
+
+    @elseif($tab === 'credentials')
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="card-box mb-3">
+            <h5 class="fw-bold mb-3">Add Certification</h5>
+            <form method="POST" action="{{ route('dashboard.certifications.store') }}" class="row g-2">
+              @csrf
+              <div class="col-12"><input type="text" name="title" class="form-control form-control-sm" placeholder="Certification Title" required></div>
+              <div class="col-md-6"><input type="text" name="issuer" class="form-control form-control-sm" placeholder="Issuer" required></div>
+              <div class="col-md-6"><input type="text" name="issue_date" class="form-control form-control-sm" placeholder="Year / Date"></div>
+              <div class="col-12"><button class="btn btn-accent btn-sm" type="submit">Add Certification</button></div>
+            </form>
+          </div>
+          <div class="card-box">
+            @foreach($user->certifications as $cert)
+              <div class="d-flex justify-content-between border-bottom py-2 gap-2">
+                <div><strong>{{ $cert->title }}</strong><div class="small text-muted">{{ $cert->issuer }} ({{ $cert->issue_date }})</div></div>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editCert{{ $cert->id }}"><i class="bi bi-pencil"></i></button>
+                  <form method="POST" action="{{ route('dashboard.certifications.destroy', $cert) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+                </div>
+              </div>
+              <div class="modal fade" id="editCert{{ $cert->id }}" tabindex="-1">
+                <div class="modal-dialog"><div class="modal-content">
+                  <form method="POST" action="{{ route('dashboard.certifications.update', $cert) }}">
+                    @csrf @method('PUT')
+                    <div class="modal-header"><h6 class="modal-title fw-bold">Edit Certification</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body row g-2">
+                      <div class="col-12"><label class="form-label small mb-1">Title</label><input type="text" name="title" value="{{ $cert->title }}" class="form-control form-control-sm" required></div>
+                      <div class="col-md-6"><label class="form-label small mb-1">Issuer</label><input type="text" name="issuer" value="{{ $cert->issuer }}" class="form-control form-control-sm" required></div>
+                      <div class="col-md-6"><label class="form-label small mb-1">Issue Date</label><input type="text" name="issue_date" value="{{ $cert->issue_date }}" class="form-control form-control-sm"></div>
+                      <div class="col-12"><label class="form-label small mb-1">Credential ID</label><input type="text" name="credential_id" value="{{ $cert->credential_id }}" class="form-control form-control-sm"></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-accent btn-sm">Save Changes</button></div>
+                  </form>
+                </div></div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="card-box mb-3">
+            <h5 class="fw-bold mb-3">Add Award</h5>
+            <form method="POST" action="{{ route('dashboard.awards.store') }}" class="row g-2">
+              @csrf
+              <div class="col-12"><input type="text" name="title" class="form-control form-control-sm" placeholder="Award Title" required></div>
+              <div class="col-md-6"><input type="text" name="issuer" class="form-control form-control-sm" placeholder="Issuer"></div>
+              <div class="col-md-6"><input type="text" name="award_date" class="form-control form-control-sm" placeholder="Year"></div>
+              <div class="col-12"><button class="btn btn-accent btn-sm" type="submit">Add Award</button></div>
+            </form>
+          </div>
+          <div class="card-box">
+            @foreach($user->awards as $award)
+              <div class="d-flex justify-content-between border-bottom py-2 gap-2">
+                <div><strong>{{ $award->title }}</strong><div class="small text-muted">{{ $award->issuer }} ({{ $award->award_date }})</div></div>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editAward{{ $award->id }}"><i class="bi bi-pencil"></i></button>
+                  <form method="POST" action="{{ route('dashboard.awards.destroy', $award) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+                </div>
+              </div>
+              <div class="modal fade" id="editAward{{ $award->id }}" tabindex="-1">
+                <div class="modal-dialog"><div class="modal-content">
+                  <form method="POST" action="{{ route('dashboard.awards.update', $award) }}">
+                    @csrf @method('PUT')
+                    <div class="modal-header"><h6 class="modal-title fw-bold">Edit Award</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body row g-2">
+                      <div class="col-12"><label class="form-label small mb-1">Title</label><input type="text" name="title" value="{{ $award->title }}" class="form-control form-control-sm" required></div>
+                      <div class="col-md-6"><label class="form-label small mb-1">Issuer</label><input type="text" name="issuer" value="{{ $award->issuer }}" class="form-control form-control-sm"></div>
+                      <div class="col-md-6"><label class="form-label small mb-1">Year</label><input type="text" name="award_date" value="{{ $award->award_date }}" class="form-control form-control-sm"></div>
+                      <div class="col-12"><label class="form-label small mb-1">Description</label><textarea name="description" rows="2" class="form-control form-control-sm">{{ $award->description }}</textarea></div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-accent btn-sm">Save Changes</button></div>
+                  </form>
+                </div></div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+      </div>
+
+    @elseif($tab === 'socials')
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="card-box">
+            <h5 class="fw-bold mb-3">Social Links</h5>
+            <form method="POST" action="{{ route('dashboard.socials.store') }}" class="d-grid gap-2 mb-3">
+              @csrf
+              <select name="platform" class="form-select form-select-sm"><option value="linkedin">LinkedIn</option><option value="github">GitHub</option><option value="twitter">Twitter / X</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="youtube">YouTube</option><option value="website">Website</option></select>
+              <input type="url" name="url" class="form-control form-control-sm" placeholder="https://..." required>
+              <button class="btn btn-accent btn-sm" type="submit">Add Link</button>
+            </form>
+            @foreach($user->socialLinks as $social)
+              <div class="d-flex justify-content-between align-items-center border-top py-2 small gap-1">
+                <span><i class="{{ $social->icon_class }} me-1"></i>{{ ucfirst($social->platform) }}</span>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editSocial{{ $social->id }}"><i class="bi bi-pencil"></i></button>
+                  <form method="POST" action="{{ route('dashboard.socials.destroy', $social) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+                </div>
+              </div>
+              <div class="modal fade" id="editSocial{{ $social->id }}" tabindex="-1">
+                <div class="modal-dialog"><div class="modal-content">
+                  <form method="POST" action="{{ route('dashboard.socials.update', $social) }}">
+                    @csrf @method('PUT')
+                    <div class="modal-header"><h6 class="modal-title fw-bold">Edit Social Link</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body d-grid gap-2">
+                      <select name="platform" class="form-select form-select-sm">@foreach(['linkedin'=>'LinkedIn','github'=>'GitHub','twitter'=>'Twitter / X','instagram'=>'Instagram','facebook'=>'Facebook','youtube'=>'YouTube','website'=>'Website'] as $pk=>$pl)<option value="{{ $pk }}" {{ strtolower($social->platform) === $pk ? 'selected' : '' }}>{{ $pl }}</option>@endforeach</select>
+                      <input type="url" name="url" value="{{ $social->url }}" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-accent btn-sm">Save</button></div>
+                  </form>
+                </div></div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card-box">
+            <h5 class="fw-bold mb-3">Profile Stats</h5>
+            <form method="POST" action="{{ route('dashboard.stats.store') }}" class="d-grid gap-2 mb-3">
+              @csrf
+              <input type="text" name="label" class="form-control form-control-sm" placeholder="Label (e.g. Happy Clients)" required>
+              <input type="number" name="value" class="form-control form-control-sm" placeholder="Count (e.g. 25)" required>
+              <button class="btn btn-accent btn-sm" type="submit">Add Stat</button>
+            </form>
+            @foreach($user->profileStats as $stat)
+              <div class="d-flex justify-content-between align-items-center border-top py-2 small gap-1">
+                <span><strong>{{ $stat->value }}</strong> {{ $stat->label }}</span>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editStat{{ $stat->id }}"><i class="bi bi-pencil"></i></button>
+                  <form method="POST" action="{{ route('dashboard.stats.destroy', $stat) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+                </div>
+              </div>
+              <div class="modal fade" id="editStat{{ $stat->id }}" tabindex="-1">
+                <div class="modal-dialog"><div class="modal-content">
+                  <form method="POST" action="{{ route('dashboard.stats.update', $stat) }}">
+                    @csrf @method('PUT')
+                    <div class="modal-header"><h6 class="modal-title fw-bold">Edit Stat</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body d-grid gap-2">
+                      <input type="text" name="label" value="{{ $stat->label }}" class="form-control form-control-sm" required>
+                      <input type="number" name="value" value="{{ $stat->value }}" class="form-control form-control-sm" required>
+                      <input type="text" name="subtitle" value="{{ $stat->subtitle }}" class="form-control form-control-sm" placeholder="Subtitle">
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-accent btn-sm">Save</button></div>
+                  </form>
+                </div></div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card-box">
+            <h5 class="fw-bold mb-3">Testimonials</h5>
+            <form method="POST" action="{{ route('dashboard.testimonials.store') }}" class="d-grid gap-2 mb-3">
+              @csrf
+              <input type="text" name="author_name" class="form-control form-control-sm" placeholder="Author Name" required>
+              <input type="text" name="author_role" class="form-control form-control-sm" placeholder="Role / Company">
+              <textarea name="quote" rows="2" class="form-control form-control-sm" placeholder="Quote" required></textarea>
+              <button class="btn btn-accent btn-sm" type="submit">Add Testimonial</button>
+            </form>
+            @foreach($user->testimonials as $t)
+              <div class="d-flex justify-content-between align-items-center border-top py-2 small gap-1">
+                <span><strong>{{ $t->author_name }}</strong></span>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editTestimonial{{ $t->id }}"><i class="bi bi-pencil"></i></button>
+                  <form method="POST" action="{{ route('dashboard.testimonials.destroy', $t) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button></form>
+                </div>
+              </div>
+              <div class="modal fade" id="editTestimonial{{ $t->id }}" tabindex="-1">
+                <div class="modal-dialog"><div class="modal-content">
+                  <form method="POST" action="{{ route('dashboard.testimonials.update', $t) }}">
+                    @csrf @method('PUT')
+                    <div class="modal-header"><h6 class="modal-title fw-bold">Edit Testimonial</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body d-grid gap-2">
+                      <input type="text" name="author_name" value="{{ $t->author_name }}" class="form-control form-control-sm" required>
+                      <input type="text" name="author_role" value="{{ $t->author_role }}" class="form-control form-control-sm" placeholder="Role / Company">
+                      <textarea name="quote" rows="3" class="form-control form-control-sm" required>{{ $t->quote }}</textarea>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-accent btn-sm">Save</button></div>
+                  </form>
+                </div></div>
+              </div>
+            @endforeach
+          </div>
+        </div>
+      </div>
+
+    @elseif($tab === 'themes')
+      <div class="card-box">
+        <h4 class="fw-bold mb-3">Select Theme &amp; Customize Colors / Fonts</h4>
+        <form method="POST" action="{{ route('dashboard.appearance.update') }}">
+          @csrf
+          <div class="row g-3 mb-4">
+            @foreach($themes as $theme)
+              <div class="col-md-6 col-lg-3">
+                <label class="border rounded-3 p-3 d-block h-100 {{ $user->selected_theme_id === $theme->id ? 'border-info bg-info bg-opacity-10' : '' }}" style="cursor:pointer;">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <input type="radio" name="selected_theme_id" value="{{ $theme->id }}" {{ $user->selected_theme_id === $theme->id ? 'checked' : '' }}>
+                    <span class="badge {{ $theme->is_premium ? 'bg-warning text-dark' : 'bg-light text-dark border' }}">{{ $theme->is_premium ? 'Pro' : 'Free' }}</span>
+                  </div>
+                  <div class="fw-bold">{{ $theme->name }}</div>
+                  <div class="small text-muted mb-2">{{ $theme->description }}</div>
+                  <a href="{{ route('portfolio.show', $user->username) }}?preview=1&theme={{ $theme->slug }}" target="_blank" class="small text-info">Live Preview &rarr;</a>
+                </label>
+              </div>
+            @endforeach
+          </div>
+
+          <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Primary Accent Color</label>
+              <input type="color" name="primary_color" class="form-control form-control-color w-100" value="{{ $user->portfolio->primary_color ?: '#149ddd' }}">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Secondary Color</label>
+              <input type="color" name="secondary_color" class="form-control form-control-color w-100" value="{{ $user->portfolio->secondary_color ?: '#173b6c' }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Font Family</label>
+              <select name="font_family" class="form-select">
+                @foreach(['Open Sans', 'Poppins', 'Raleway', 'Inter', 'Merriweather'] as $font)
+                  <option value="{{ $font }}" {{ $user->portfolio->font_family === $font ? 'selected' : '' }}>{{ $font }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-md-2">
+              <button type="submit" class="btn btn-accent w-100">Apply Theme</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+    @elseif($tab === 'messages')
+      <div class="card-box">
+        <h4 class="fw-bold mb-3">Contact Inbox</h4>
+        @forelse($user->contactMessages as $msg)
+          <div class="border rounded p-3 mb-3 {{ $msg->is_read ? 'bg-light' : 'border-info' }}">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <strong>{{ $msg->subject }}</strong>
+              <small class="text-muted">{{ $msg->created_at->diffForHumans() }}</small>
+            </div>
+            <div class="small text-muted mb-2">From: {{ $msg->sender_name }} ({{ $msg->sender_email }})</div>
+            <p class="small mb-2">{{ $msg->message }}</p>
+            <div class="d-flex gap-2">
+              @if(!$msg->is_read)
+                <form method="POST" action="{{ route('dashboard.messages.read', $msg) }}">@csrf<button class="btn btn-outline-success btn-sm">Mark Read</button></form>
+              @endif
+              <form method="POST" action="{{ route('dashboard.messages.destroy', $msg) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">Delete</button></form>
+            </div>
+          </div>
+        @empty
+          <p class="text-muted mb-0">No contact messages yet.</p>
+        @endforelse
+      </div>
+    @endif
+  </main>
+
+  <script src="{{ asset('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+</body>
+</html>

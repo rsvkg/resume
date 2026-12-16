@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    protected $fillable = [
+        'name',
+        'username',
+        'email',
+        'password',
+        'role',
+        'is_active',
+        'plan_id',
+        'selected_theme_id',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'plan_id');
+    }
+
+    public function selectedTheme(): BelongsTo
+    {
+        return $this->belongsTo(Theme::class, 'selected_theme_id');
+    }
+
+    public function portfolio(): HasOne
+    {
+        return $this->hasOne(Portfolio::class);
+    }
+
+    public function skills(): HasMany
+    {
+        return $this->hasMany(Skill::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function experiences(): HasMany
+    {
+        return $this->hasMany(Experience::class)->orderBy('id','desc');
+    }
+
+    public function educations(): HasMany
+    {
+        return $this->hasMany(Education::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function certifications(): HasMany
+    {
+        return $this->hasMany(Certification::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function awards(): HasMany
+    {
+        return $this->hasMany(Award::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function testimonials(): HasMany
+    {
+        return $this->hasMany(Testimonial::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function socialLinks(): HasMany
+    {
+        return $this->hasMany(SocialLink::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function profileStats(): HasMany
+    {
+        return $this->hasMany(ProfileStat::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function contactMessages(): HasMany
+    {
+        return $this->hasMany(ContactMessage::class)->latest();
+    }
+
+    public function portfolioViews(): HasMany
+    {
+        return $this->hasMany(PortfolioView::class);
+    }
+}
