@@ -54,11 +54,6 @@
           <div class="text-center mt-4 small">
             Don't have an account? <a href="{{ route('register') }}" class="text-info fw-semibold">Create your portfolio</a>
           </div>
-          <div class="mt-3 p-3 bg-light rounded small text-muted">
-            <strong>Demo logins (password: <code>password</code>):</strong><br>
-            User: <code>rsvkg143@gmail.com</code><br>
-            Admin: <code>admin@portfoliohub.test</code>
-          </div>
         </div>
       </div>
     </div>
