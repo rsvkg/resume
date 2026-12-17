@@ -4,8 +4,13 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
 
-  <title>Portfolio - {{ $portfolio->full_name }}</title>
-  <meta content="{{ $portfolio->short_bio }}" name="description">
+  <title>{{ $portfolio->meta_title ?: ('Portfolio - ' . $portfolio->full_name) }}</title>
+  <meta content="{{ $portfolio->meta_description ?: $portfolio->short_bio }}" name="description">
+  <meta property="og:title" content="{{ $portfolio->meta_title ?: ($portfolio->full_name . ' — ' . $portfolio->headline) }}">
+  <meta property="og:description" content="{{ $portfolio->meta_description ?: $portfolio->short_bio }}">
+  <meta property="og:image" content="{{ $portfolio->ogImageUrl() }}">
+  <meta property="og:url" content="{{ route('portfolio.show', $user->username) }}">
+  <meta property="og:type" content="profile">
 
   <!-- Favicons -->
   <link href="{{ $portfolio->profileImageUrl() }}" rel="icon">
@@ -422,7 +427,7 @@
                 </div>
               @endif
 
-              @if($portfolio->map_embed_url)
+              @if(\App\Models\Portfolio::isTrustedMapUrl($portfolio->map_embed_url))
                 <iframe src="{{ $portfolio->map_embed_url }}" width="100%" height="290" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
               @endif
             </div>
@@ -432,6 +437,7 @@
             <div class="col-lg-7 mt-5 mt-lg-0 d-flex align-items-stretch">
               <form action="{{ route('portfolio.contact', $user->username) }}" method="POST" class="php-email-form">
                 @csrf
+                <input type="text" name="website_hp" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;" aria-hidden="true">
                 @if(session('contact_success'))
                   <div class="alert alert-success mb-3">{{ session('contact_success') }}</div>
                 @endif

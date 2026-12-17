@@ -29,6 +29,7 @@ class DemoPortfolioSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => 'admin',
                 'is_active' => true,
+                'email_verified_at' => now(),
                 'plan_id' => $proPlan?->id,
                 'selected_theme_id' => $classicTheme?->id,
             ]
@@ -43,6 +44,7 @@ class DemoPortfolioSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => 'user',
                 'is_active' => true,
+                'email_verified_at' => now(),
                 'plan_id' => $proPlan?->id,
                 'selected_theme_id' => $classicTheme?->id,
             ]
@@ -230,6 +232,7 @@ class DemoPortfolioSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => 'user',
                 'is_active' => true,
+                'email_verified_at' => now(),
                 'plan_id' => $freePlan?->id,
                 'selected_theme_id' => $darkTheme?->id,
             ]
@@ -289,6 +292,7 @@ class DemoPortfolioSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => 'user',
                 'is_active' => true,
+                'email_verified_at' => now(),
                 'plan_id' => $proPlan?->id,
                 'selected_theme_id' => $cardTheme?->id,
             ]

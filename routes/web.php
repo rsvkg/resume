@@ -7,18 +7,32 @@ use App\Http\Controllers\PublicPortfolioController;
 use App\Http\Controllers\ResumeController;
 use Illuminate\Support\Facades\Route;
 
-// Public Landing Page
+// Public Landing & SEO Routes
 Route::get('/', [PublicPortfolioController::class, 'landing'])->name('home');
+Route::get('/sitemap.xml', [PublicPortfolioController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [PublicPortfolioController::class, 'robots'])->name('seo.robots');
 
 // Authentication Routes
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.post');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register.post');
+
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+// Email Verification Routes
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [AuthController::class, 'verifyNotice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1')->name('verification.send');
+});
 
 // Authenticated User Dashboard
 Route::middleware(['auth', 'active'])->prefix('dashboard')->name('dashboard')->group(function () {
@@ -69,9 +83,10 @@ Route::middleware(['auth', 'active'])->prefix('dashboard')->name('dashboard')->g
 
     // Messages
     Route::post('/messages/{message}/read', [DashboardController::class, 'markMessageRead'])->name('.messages.read');
+    Route::put('/messages/{message}', [DashboardController::class, 'updateMessage'])->name('.messages.update');
     Route::delete('/messages/{message}', [DashboardController::class, 'destroyMessage'])->name('.messages.destroy');
 
-    // Resume Upload, Builder & Download
+    // Resume Upload, Multi-Profile, Versions, Builder & Download
     Route::post('/resume/upload', [ResumeController::class, 'upload'])->name('.resume.upload');
     Route::get('/resume/uploaded/preview', [ResumeController::class, 'previewUploaded'])->name('.resume.uploaded.preview');
     Route::get('/resume/uploaded/download', [ResumeController::class, 'downloadUploaded'])->name('.resume.uploaded.download');
@@ -80,6 +95,12 @@ Route::middleware(['auth', 'active'])->prefix('dashboard')->name('dashboard')->g
     Route::get('/resume/preview', [ResumeController::class, 'previewGenerated'])->name('.resume.preview');
     Route::get('/resume/download/pdf', [ResumeController::class, 'downloadPdf'])->name('.resume.download.pdf');
     Route::get('/resume/download/docx', [ResumeController::class, 'downloadDocx'])->name('.resume.download.docx');
+
+    Route::post('/resume/profiles', [ResumeController::class, 'createProfile'])->name('.resume.profiles.create');
+    Route::post('/resume/profiles/{resume}/default', [ResumeController::class, 'setDefaultProfile'])->name('.resume.profiles.default');
+    Route::delete('/resume/profiles/{resume}', [ResumeController::class, 'deleteProfile'])->name('.resume.profiles.delete');
+    Route::post('/resume/{resume}/versions', [ResumeController::class, 'saveVersion'])->name('.resume.versions.save');
+    Route::post('/resume/versions/{version}/restore', [ResumeController::class, 'restoreVersion'])->name('.resume.versions.restore');
 });
 
 // Admin Panel
@@ -99,8 +120,12 @@ Route::get('/{username}', [PublicPortfolioController::class, 'show'])
     ->where('username', '[A-Za-z0-9_-]+')
     ->name('portfolio.show');
 Route::post('/{username}/contact', [PublicPortfolioController::class, 'sendContact'])
+    ->middleware('throttle:5,1')
     ->where('username', '[A-Za-z0-9_-]+')
     ->name('portfolio.contact');
 Route::get('/{username}/resume', [PublicPortfolioController::class, 'downloadResume'])
     ->where('username', '[A-Za-z0-9_-]+')
     ->name('portfolio.resume');
+Route::get('/{username}/qr', [PublicPortfolioController::class, 'qrCode'])
+    ->where('username', '[A-Za-z0-9_-]+')
+    ->name('portfolio.qr');

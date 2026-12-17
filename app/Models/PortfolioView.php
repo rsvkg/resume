@@ -9,7 +9,7 @@ class PortfolioView extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'ip_address', 'user_agent', 'viewed_at'];
+    protected $fillable = ['user_id', 'ip_address', 'user_agent', 'referrer', 'section_viewed', 'viewed_at'];
 
     protected function casts(): array
     {

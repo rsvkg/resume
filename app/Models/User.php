@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -62,7 +63,12 @@ class User extends Authenticatable
 
     public function resume(): HasOne
     {
-        return $this->hasOne(Resume::class);
+        return $this->hasOne(Resume::class)->where('is_default', true);
+    }
+
+    public function resumes(): HasMany
+    {
+        return $this->hasMany(Resume::class)->orderByDesc('is_default')->orderBy('id');
     }
 
     public function skills(): HasMany

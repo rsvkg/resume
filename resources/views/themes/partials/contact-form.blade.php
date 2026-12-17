@@ -1,6 +1,7 @@
 @if($portfolio->show_contact_form)
   <form action="{{ route('portfolio.contact', $user->username) }}" method="POST" class="row g-3">
     @csrf
+    <input type="text" name="website_hp" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;" aria-hidden="true">
     @if(session('contact_success'))
       <div class="col-12"><div class="alert alert-success mb-0">{{ session('contact_success') }}</div></div>
     @endif

@@ -7,6 +7,7 @@ use App\Models\Certification;
 use App\Models\ContactMessage;
 use App\Models\Education;
 use App\Models\Experience;
+use App\Models\Portfolio;
 use App\Models\ProfileStat;
 use App\Models\Project;
 use App\Models\Resume;
@@ -15,9 +16,12 @@ use App\Models\Skill;
 use App\Models\SocialLink;
 use App\Models\Testimonial;
 use App\Models\Theme;
+use App\Services\ImageOptimizer;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -27,7 +31,7 @@ class DashboardController extends Controller
     {
         $user = Auth::user()->load([
             'portfolio',
-            'resume',
+            'resumes.versions',
             'selectedTheme',
             'plan',
             'skills',
@@ -40,14 +44,57 @@ class DashboardController extends Controller
             'testimonials',
             'socialLinks',
             'profileStats',
-            'contactMessages',
         ]);
 
         $themes = Theme::where('is_active', true)->orderBy('sort_order')->get();
-        $resume = Resume::forUser($user);
+        $resumeId = $request->integer('resume_id') ?: null;
+        $resume = Resume::forUser($user, $resumeId);
+        $user->load('resumes.versions');
         $tab = $request->query('tab', 'overview');
 
-        return view('dashboard.index', compact('user', 'themes', 'resume', 'tab'));
+        // Contact filtering
+        $msgQuery = $user->contactMessages();
+        if ($request->filled('msg_q')) {
+            $q = '%' . $request->string('msg_q')->toString() . '%';
+            $msgQuery->where(function ($sub) use ($q) {
+                $sub->where('sender_name', 'like', $q)
+                    ->orWhere('sender_email', 'like', $q)
+                    ->orWhere('subject', 'like', $q);
+            });
+        }
+        if ($request->filled('msg_status')) {
+            $msgQuery->where('status', $request->string('msg_status')->toString());
+        }
+        $messages = $msgQuery->get();
+
+        // Analytics
+        $from = $request->filled('from') ? Carbon::parse($request->string('from')->toString())->startOfDay() : now()->subDays(29)->startOfDay();
+        $to = $request->filled('to') ? Carbon::parse($request->string('to')->toString())->endOfDay() : now()->endOfDay();
+
+        $analytics = [
+            'daily_views' => $user->portfolioViews()->where('viewed_at', '>=', now()->startOfDay())->count(),
+            'weekly_views' => $user->portfolioViews()->where('viewed_at', '>=', now()->subDays(7))->count(),
+            'monthly_views' => $user->portfolioViews()->where('viewed_at', '>=', now()->subDays(30))->count(),
+            'range_views' => $user->portfolioViews()->whereBetween('viewed_at', [$from, $to])->count(),
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'top_referrers' => $user->portfolioViews()
+                ->select('referrer', DB::raw('COUNT(*) as total'))
+                ->whereNotNull('referrer')
+                ->groupBy('referrer')
+                ->orderByDesc('total')
+                ->limit(5)
+                ->get(),
+            'daily_series' => collect(range(6, 0))->map(function (int $daysAgo) use ($user) {
+                $day = now()->subDays($daysAgo);
+                return [
+                    'label' => $day->format('M d'),
+                    'count' => $user->portfolioViews()->whereDate('viewed_at', $day->toDateString())->count(),
+                ];
+            }),
+        ];
+
+        return view('dashboard.index', compact('user', 'themes', 'resume', 'tab', 'messages', 'analytics'));
     }
 
     public function updateProfile(Request $request): RedirectResponse
@@ -72,22 +119,40 @@ class DashboardController extends Controller
             'website' => ['nullable', 'string', 'max:191'],
             'city' => ['nullable', 'string', 'max:120'],
             'address' => ['nullable', 'string', 'max:255'],
-            'map_embed_url' => ['nullable', 'string', 'max:1000'],
-            'profile_image' => ['nullable', 'image', 'max:4096'],
-            'hero_image' => ['nullable', 'image', 'max:5120'],
+            'map_embed_url' => ['nullable', 'url', 'max:1000'],
+            'meta_title' => ['nullable', 'string', 'max:120'],
+            'meta_description' => ['nullable', 'string', 'max:320'],
+            'custom_domain' => ['nullable', 'string', 'max:191'],
+            'profile_image' => ['nullable', 'image', 'max:6144'],
+            'hero_image' => ['nullable', 'image', 'max:6144'],
+            'og_image' => ['nullable', 'image', 'max:6144'],
             'resume_pdf' => ['nullable', 'mimes:pdf', 'max:5120'],
         ]);
 
+        if (!empty($validated['map_embed_url']) && !Portfolio::isTrustedMapUrl($validated['map_embed_url'])) {
+            return back()->withErrors(['map_embed_url' => 'Only HTTPS Google Maps embed URLs (www.google.com or maps.google.com) are allowed.'])->withInput();
+        }
+
+        if (!empty($validated['custom_domain']) && $user->plan && !$user->plan->custom_domain) {
+            return back()->withErrors(['custom_domain' => "Custom domain requires a Pro or Enterprise plan (current plan: {$user->plan->name})."])->withInput();
+        }
+
         if ($request->hasFile('profile_image')) {
-            $validated['profile_image'] = $request->file('profile_image')->store('portfolios/profiles', 'public');
+            $validated['profile_image'] = ImageOptimizer::storeOptimized($request->file('profile_image'), 'portfolios/profiles', 500, 500, 84);
         } else {
             unset($validated['profile_image']);
         }
 
         if ($request->hasFile('hero_image')) {
-            $validated['hero_image'] = $request->file('hero_image')->store('portfolios/heroes', 'public');
+            $validated['hero_image'] = ImageOptimizer::storeOptimized($request->file('hero_image'), 'portfolios/heroes', 1600, 900, 82);
         } else {
             unset($validated['hero_image']);
+        }
+
+        if ($request->hasFile('og_image')) {
+            $validated['og_image'] = ImageOptimizer::storeOptimized($request->file('og_image'), 'portfolios/og', 1200, 630, 82);
+        } else {
+            unset($validated['og_image']);
         }
 
         if ($request->hasFile('resume_pdf')) {
@@ -121,6 +186,10 @@ class DashboardController extends Controller
 
         $theme = Theme::where('id', $validated['selected_theme_id'])->where('is_active', true)->firstOrFail();
 
+        if ($theme->is_premium && $user->plan && !$user->plan->premium_themes) {
+            return back()->withErrors(['selected_theme_id' => "Theme '{$theme->name}' requires a Pro or Enterprise plan (current plan: {$user->plan->name})."]);
+        }
+
         $user->update(['selected_theme_id' => $theme->id]);
         $user->portfolio->update([
             'primary_color' => $validated['primary_color'],
@@ -143,12 +212,16 @@ class DashboardController extends Controller
     // --- Skills ---
     public function storeSkill(Request $request): RedirectResponse
     {
+        $user = Auth::user();
+        if ($user->plan && $user->skills()->count() >= $user->plan->max_skills) {
+            return back()->withErrors(['plan' => "You have reached the maximum of {$user->plan->max_skills} skills on the {$user->plan->name} plan. Please upgrade."]);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'percentage' => ['required', 'integer', 'min:1', 'max:100'],
             'category' => ['nullable', 'string', 'max:60'],
         ]);
-        Auth::user()->skills()->create($data + ['category' => $data['category'] ?? 'Technical']);
+        $user->skills()->create($data + ['category' => $data['category'] ?? 'Technical']);
         return redirect()->route('dashboard', ['tab' => 'skills'])->with('success', 'Skill added.');
     }
 
@@ -255,7 +328,7 @@ class DashboardController extends Controller
             'image' => ['nullable', 'image', 'max:4096'],
         ]);
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('portfolios/projects', 'public');
+            $data['image'] = ImageOptimizer::storeOptimized($request->file('image'), 'portfolios/projects', 1000, 800, 82);
         } else {
             unset($data['image']);
         }
@@ -264,7 +337,11 @@ class DashboardController extends Controller
 
     public function storeProject(Request $request): RedirectResponse
     {
-        Auth::user()->projects()->create($this->validateProject($request));
+        $user = Auth::user();
+        if ($user->plan && $user->projects()->count() >= $user->plan->max_projects) {
+            return back()->withErrors(['plan' => "You have reached the maximum of {$user->plan->max_projects} projects on the {$user->plan->name} plan. Please upgrade."]);
+        }
+        $user->projects()->create($this->validateProject($request));
         return redirect()->route('dashboard', ['tab' => 'projects'])->with('success', 'Project added.');
     }
 
@@ -475,8 +552,19 @@ class DashboardController extends Controller
     public function markMessageRead(ContactMessage $message): RedirectResponse
     {
         abort_if($message->user_id !== Auth::id(), 403);
-        $message->update(['is_read' => true]);
-        return redirect()->route('dashboard', ['tab' => 'messages'])->with('success', 'Message marked as read.');
+        $message->update(['is_read' => !$message->is_read]);
+        return redirect()->route('dashboard', ['tab' => 'messages'])->with('success', 'Message read status updated.');
+    }
+
+    public function updateMessage(Request $request, ContactMessage $message): RedirectResponse
+    {
+        abort_if($message->user_id !== Auth::id(), 403);
+        $data = $request->validate([
+            'status' => ['required', 'in:new,replied,archived'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $message->update($data + ['is_read' => true]);
+        return redirect()->route('dashboard', ['tab' => 'messages'])->with('success', 'Message updated.');
     }
 
     public function destroyMessage(ContactMessage $message): RedirectResponse

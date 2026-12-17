@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Resume;
+use App\Models\ResumeVersion;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -23,10 +24,11 @@ class ResumeController extends Controller
     {
         $request->validate([
             'resume_file' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+            'resume_id' => ['nullable', 'integer'],
         ]);
 
         $user = Auth::user();
-        $resume = Resume::forUser($user);
+        $resume = Resume::forUser($user, $request->integer('resume_id') ?: null);
         $file = $request->file('resume_file');
 
         if ($resume->uploaded_file_path && Storage::disk('local')->exists($resume->uploaded_file_path)) {
@@ -42,12 +44,12 @@ class ResumeController extends Controller
             'uploaded_file_size' => $file->getSize(),
         ]);
 
-        return redirect()->route('dashboard', ['tab' => 'resume-manager'])->with('success', 'Resume uploaded successfully.');
+        return redirect()->route('dashboard', ['tab' => 'resume-manager', 'resume_id' => $resume->id])->with('success', 'Resume uploaded successfully.');
     }
 
-    public function previewUploaded(): BinaryFileResponse
+    public function previewUploaded(Request $request): BinaryFileResponse
     {
-        $resume = Resume::forUser(Auth::user());
+        $resume = Resume::forUser(Auth::user(), $request->integer('resume_id') ?: null);
         abort_if(!$resume->uploaded_file_path || !Storage::disk('local')->exists($resume->uploaded_file_path), 404);
         abort_if($resume->uploaded_file_type !== 'pdf', 400, 'Inline preview is available for PDF files.');
 
@@ -57,17 +59,17 @@ class ResumeController extends Controller
         ]);
     }
 
-    public function downloadUploaded(): StreamedResponse
+    public function downloadUploaded(Request $request): StreamedResponse
     {
-        $resume = Resume::forUser(Auth::user());
+        $resume = Resume::forUser(Auth::user(), $request->integer('resume_id') ?: null);
         abort_if(!$resume->uploaded_file_path || !Storage::disk('local')->exists($resume->uploaded_file_path), 404);
 
         return Storage::disk('local')->download($resume->uploaded_file_path, $resume->uploaded_file_name);
     }
 
-    public function deleteUploaded(): RedirectResponse
+    public function deleteUploaded(Request $request): RedirectResponse
     {
-        $resume = Resume::forUser(Auth::user());
+        $resume = Resume::forUser(Auth::user(), $request->integer('resume_id') ?: null);
         if ($resume->uploaded_file_path && Storage::disk('local')->exists($resume->uploaded_file_path)) {
             Storage::disk('local')->delete($resume->uploaded_file_path);
         }
@@ -80,15 +82,16 @@ class ResumeController extends Controller
             'public_resume_source' => 'generated',
         ]);
 
-        return redirect()->route('dashboard', ['tab' => 'resume-manager'])->with('success', 'Uploaded resume deleted.');
+        return redirect()->route('dashboard', ['tab' => 'resume-manager', 'resume_id' => $resume->id])->with('success', 'Uploaded resume deleted.');
     }
 
     public function updateSettings(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $resume = Resume::forUser($user);
+        $resume = Resume::forUser($user, $request->integer('resume_id') ?: null);
 
         $validated = $request->validate([
+            'title' => ['nullable', 'string', 'max:120'],
             'template' => ['required', Rule::in(array_keys(Resume::TEMPLATES))],
             'font_family' => ['required', 'string', 'max:60'],
             'font_size' => ['required', 'integer', 'min:9', 'max:14'],
@@ -113,7 +116,13 @@ class ResumeController extends Controller
             $order = $validParsed;
         }
 
+        // Save snapshot before updating if this resume already had settings saved
+        if ($resume->last_generated_at) {
+            $resume->saveSnapshot();
+        }
+
         $resume->update([
+            'title' => ($validated['title'] ?? null) ?: $resume->title,
             'template' => $validated['template'],
             'font_family' => $validated['font_family'],
             'font_size' => $validated['font_size'],
@@ -128,13 +137,89 @@ class ResumeController extends Controller
             'last_generated_at' => now(),
         ]);
 
-        return redirect()->route('dashboard', ['tab' => 'resume-manager'])->with('success', 'Resume settings saved and regenerated.');
+        return redirect()->route('dashboard', ['tab' => 'resume-manager', 'resume_id' => $resume->id])->with('success', 'Resume settings saved and version snapshot created.');
+    }
+
+    public function createProfile(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['title' => ['required', 'string', 'max:120']]);
+        $user = Auth::user();
+
+        $resume = $user->resumes()->create([
+            'title' => $data['title'],
+            'is_default' => false,
+            'template' => 'classic',
+            'font_family' => 'DejaVu Sans',
+            'font_size' => 11,
+            'primary_color' => $user->portfolio?->primary_color ?: '#149ddd',
+            'show_photo' => true,
+            'show_download_button' => true,
+            'public_resume_source' => 'generated',
+            'languages' => 'English, Hindi',
+            'visible_sections' => Resume::DEFAULT_SECTIONS,
+            'section_order' => Resume::DEFAULT_SECTIONS,
+        ]);
+
+        return redirect()->route('dashboard', ['tab' => 'resume-manager', 'resume_id' => $resume->id])->with('success', 'New resume profile created.');
+    }
+
+    public function setDefaultProfile(Resume $resume): RedirectResponse
+    {
+        abort_if($resume->user_id !== Auth::id(), 403);
+        Auth::user()->resumes()->update(['is_default' => false]);
+        $resume->update(['is_default' => true]);
+
+        return redirect()->route('dashboard', ['tab' => 'resume-manager', 'resume_id' => $resume->id])->with('success', "{$resume->title} is now your default public resume.");
+    }
+
+    public function deleteProfile(Resume $resume): RedirectResponse
+    {
+        abort_if($resume->user_id !== Auth::id(), 403);
+        abort_if($resume->is_default, 400, 'Cannot delete your default resume profile.');
+        if ($resume->uploaded_file_path && Storage::disk('local')->exists($resume->uploaded_file_path)) {
+            Storage::disk('local')->delete($resume->uploaded_file_path);
+        }
+        $resume->delete();
+
+        return redirect()->route('dashboard', ['tab' => 'resume-manager'])->with('success', 'Resume profile deleted.');
+    }
+
+    public function saveVersion(Request $request, Resume $resume): RedirectResponse
+    {
+        abort_if($resume->user_id !== Auth::id(), 403);
+        $data = $request->validate(['version_label' => ['nullable', 'string', 'max:120']]);
+        $resume->saveSnapshot($data['version_label'] ?? null);
+
+        return redirect()->route('dashboard', ['tab' => 'resume-manager', 'resume_id' => $resume->id])->with('success', 'Version snapshot saved.');
+    }
+
+    public function restoreVersion(ResumeVersion $version): RedirectResponse
+    {
+        abort_if($version->user_id !== Auth::id(), 403);
+        $resume = $version->resume;
+        $snap = $version->snapshot ?? [];
+        $resume->update([
+            'title' => $snap['title'] ?? $resume->title,
+            'template' => $snap['template'] ?? $resume->template,
+            'font_family' => $snap['font_family'] ?? $resume->font_family,
+            'font_size' => $snap['font_size'] ?? $resume->font_size,
+            'primary_color' => $snap['primary_color'] ?? $resume->primary_color,
+            'show_photo' => $snap['show_photo'] ?? $resume->show_photo,
+            'show_download_button' => $snap['show_download_button'] ?? $resume->show_download_button,
+            'public_resume_source' => $snap['public_resume_source'] ?? $resume->public_resume_source,
+            'custom_summary' => $snap['custom_summary'] ?? $resume->custom_summary,
+            'languages' => $snap['languages'] ?? $resume->languages,
+            'visible_sections' => $snap['visible_sections'] ?? $resume->visible_sections,
+            'section_order' => $snap['section_order'] ?? $resume->section_order,
+        ]);
+
+        return redirect()->route('dashboard', ['tab' => 'resume-manager', 'resume_id' => $resume->id])->with('success', "Restored '{$version->version_label}'.");
     }
 
     public function previewGenerated(Request $request): View
     {
         $user = $this->loadResumeUser(Auth::user());
-        $resume = Resume::forUser($user);
+        $resume = Resume::forUser($user, $request->integer('resume_id') ?: null);
 
         if ($request->filled('template') && array_key_exists($request->string('template')->toString(), Resume::TEMPLATES)) {
             $resume->template = $request->string('template')->toString();
@@ -143,10 +228,10 @@ class ResumeController extends Controller
         return view($this->templateView($resume->template), $this->viewData($user, $resume, true));
     }
 
-    public function downloadPdf(): Response
+    public function downloadPdf(Request $request): Response
     {
         $user = $this->loadResumeUser(Auth::user());
-        $resume = Resume::forUser($user);
+        $resume = Resume::forUser($user, $request->integer('resume_id') ?: null);
         $resume->update(['last_generated_at' => now()]);
 
         return self::buildPdf($user, $resume)->download($user->username . '-resume.pdf');
@@ -163,10 +248,10 @@ class ResumeController extends Controller
         )->setPaper('a4', 'portrait');
     }
 
-    public function downloadDocx(): BinaryFileResponse
+    public function downloadDocx(Request $request): BinaryFileResponse
     {
         $user = $this->loadResumeUser(Auth::user());
-        $resume = Resume::forUser($user);
+        $resume = Resume::forUser($user, $request->integer('resume_id') ?: null);
         $resume->update(['last_generated_at' => now()]);
 
         $portfolio = $user->portfolio;

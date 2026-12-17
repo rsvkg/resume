@@ -93,10 +93,17 @@
       </div>
 
     @elseif($tab === 'users')
-      <h3 class="fw-bold mb-4">Manage Users</h3>
+      <h3 class="fw-bold mb-3">Manage Users</h3>
+      <form method="GET" action="{{ route('admin.dashboard') }}" class="card-box mb-3 row g-2 align-items-end">
+        <input type="hidden" name="tab" value="users">
+        <div class="col-md-4"><label class="form-label small mb-1">Search</label><input type="text" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Name, username or email"></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Status</label><select name="status" class="form-select form-select-sm"><option value="">All Statuses</option><option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option><option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inactive</option></select></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Plan</label><select name="plan_id" class="form-select form-select-sm"><option value="">All Plans</option>@foreach($plans as $p)<option value="{{ $p->id }}" {{ (string) request('plan_id') === (string) $p->id ? 'selected' : '' }}>{{ $p->name }}</option>@endforeach</select></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-primary btn-sm w-100" type="submit">Filter</button><a href="{{ route('admin.dashboard', ['tab' => 'users']) }}" class="btn btn-light btn-sm">Reset</a></div>
+      </form>
       <div class="card-box table-responsive">
         <table class="table align-middle small">
-          <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Plan</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Plan</th><th>Portfolio</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
             @foreach($users as $u)
               <tr>
@@ -106,7 +113,7 @@
                 <td>
                   <form method="POST" action="{{ route('admin.users.plan', $u) }}" class="d-flex gap-1">
                     @csrf
-                    <select name="plan_id" class="form-select form-select-sm" style="width:120px;">
+                    <select name="plan_id" class="form-select form-select-sm" style="width:110px;">
                       @foreach($plans as $p)
                         <option value="{{ $p->id }}" {{ $u->plan_id === $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
                       @endforeach
@@ -114,9 +121,12 @@
                     <button class="btn btn-outline-primary btn-sm">Set</button>
                   </form>
                 </td>
+                <td>
+                  <span class="text-muted">{{ $u->skills_count }} skills &bull; {{ $u->projects_count }} proj &bull; {{ $u->resumes->count() }} CV</span>
+                </td>
                 <td><span class="badge {{ $u->is_active ? 'bg-success' : 'bg-danger' }}">{{ $u->is_active ? 'Active' : 'Inactive' }}</span></td>
                 <td>
-                  <form method="POST" action="{{ route('admin.users.toggle', $u) }}">
+                  <form method="POST" action="{{ route('admin.users.toggle', $u) }}" onsubmit="return confirm('Change active status for {{ $u->username }}?');">
                     @csrf
                     <button class="btn btn-sm {{ $u->is_active ? 'btn-outline-danger' : 'btn-outline-success' }}">
                       {{ $u->is_active ? 'Deactivate' : 'Activate' }}
@@ -127,6 +137,7 @@
             @endforeach
           </tbody>
         </table>
+        <div class="mt-3">{{ $users->links('pagination::bootstrap-5') }}</div>
       </div>
 
     @elseif($tab === 'portfolios')

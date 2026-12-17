@@ -29,7 +29,7 @@ class ResumeManagerTest extends TestCase
         // 1. Upload PDF
         $pdf = UploadedFile::fake()->create('vikash-cv.pdf', 120, 'application/pdf');
         $this->post('/dashboard/resume/upload', ['resume_file' => $pdf])
-            ->assertRedirect('/dashboard?tab=resume-manager');
+            ->assertRedirect('/dashboard?tab=resume-manager&resume_id=1');
 
         $resume = $vikash->fresh()->resume;
         $this->assertNotNull($resume->uploaded_file_path);
@@ -46,7 +46,7 @@ class ResumeManagerTest extends TestCase
         // 2. Replace with DOCX (old PDF must be deleted)
         $docx = UploadedFile::fake()->create('vikash-cv.docx', 90, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         $this->post('/dashboard/resume/upload', ['resume_file' => $docx])
-            ->assertRedirect('/dashboard?tab=resume-manager');
+            ->assertRedirect('/dashboard?tab=resume-manager&resume_id=1');
 
         $resume->refresh();
         $this->assertEquals('docx', $resume->uploaded_file_type);
@@ -55,7 +55,7 @@ class ResumeManagerTest extends TestCase
 
         // 3. Delete uploaded resume
         $newPath = $resume->uploaded_file_path;
-        $this->delete('/dashboard/resume/uploaded')->assertRedirect('/dashboard?tab=resume-manager');
+        $this->delete('/dashboard/resume/uploaded')->assertRedirect('/dashboard?tab=resume-manager&resume_id=1');
         Storage::disk('local')->assertMissing($newPath);
         $this->assertNull($resume->fresh()->uploaded_file_path);
     }
@@ -92,7 +92,7 @@ class ResumeManagerTest extends TestCase
             'section_order_input' => 'summary,skills,experience,education,languages',
             'show_photo' => '1',
             'show_download_button' => '1',
-        ])->assertRedirect('/dashboard?tab=resume-manager');
+        ])->assertRedirect('/dashboard?tab=resume-manager&resume_id=1');
 
         // Preview all 4 templates
         foreach (array_keys(Resume::TEMPLATES) as $tpl) {

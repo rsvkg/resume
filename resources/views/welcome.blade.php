@@ -64,14 +64,14 @@
           </p>
           <div class="d-flex flex-wrap gap-3">
             <a href="{{ route('register') }}" class="btn btn-accent btn-lg px-4 rounded-pill">Get Your Public URL</a>
-            <a href="{{ route('portfolio.show', 'rsvkg') }}" class="btn btn-outline-light btn-lg px-4 rounded-pill">View Demo: /vikash</a>
+            <a href="{{ route('portfolio.show', 'vikash') }}" class="btn btn-outline-light btn-lg px-4 rounded-pill">View Demo: /vikash</a>
           </div>
         </div>
         <div class="col-lg-5">
           <div class="bg-white text-dark p-4 rounded-4 shadow-lg">
             <h5 class="fw-bold mb-3"><i class="bi bi-lightning-charge text-info me-2"></i>Demo Accounts &amp; Live URLs</h5>
             <div class="list-group list-group-flush small">
-              <a href="{{ route('portfolio.show', 'rsvkg') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+              <a href="{{ route('portfolio.show', 'vikash') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                 <span><strong>/vikash</strong> — Vikash Gupta (iPortfolio Classic)</span>
                 <span class="badge bg-primary rounded-pill">Live</span>
               </a>

@@ -23,13 +23,30 @@ class AdminController extends Controller
             'active_users' => User::where('role', 'user')->where('is_active', true)->count(),
             'published_portfolios' => Portfolio::where('is_published', true)->count(),
             'total_views' => Portfolio::sum('views_count'),
+            'total_downloads' => Portfolio::sum('resume_downloads_count'),
             'total_messages' => ContactMessage::count(),
         ];
 
-        $users = User::with(['portfolio', 'selectedTheme', 'plan'])
-            ->where('role', 'user')
-            ->latest()
-            ->get();
+        $userQuery = User::with(['portfolio', 'selectedTheme', 'plan', 'resumes'])
+            ->withCount(['skills', 'projects', 'experiences'])
+            ->where('role', 'user');
+
+        if ($request->filled('q')) {
+            $q = '%' . $request->string('q')->toString() . '%';
+            $userQuery->where(function ($sub) use ($q) {
+                $sub->where('name', 'like', $q)
+                    ->orWhere('username', 'like', $q)
+                    ->orWhere('email', 'like', $q);
+            });
+        }
+        if ($request->filled('status')) {
+            $userQuery->where('is_active', $request->string('status')->toString() === 'active');
+        }
+        if ($request->filled('plan_id')) {
+            $userQuery->where('plan_id', $request->integer('plan_id'));
+        }
+
+        $users = $userQuery->latest()->paginate(12)->withQueryString();
 
         $themes = Theme::withCount('users')->orderBy('sort_order')->get();
         $plans = SubscriptionPlan::withCount('users')->get();

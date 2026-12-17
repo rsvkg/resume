@@ -97,6 +97,16 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
       </div>
     @endif
+    @if(!$user->hasVerifiedEmail())
+      <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small"><i class="bi bi-exclamation-triangle me-1"></i> Your email address is not verified yet.</span>
+        <form method="POST" action="{{ route('verification.send') }}">
+          @csrf
+          <button type="submit" class="btn btn-sm btn-outline-dark">Resend Verification Email</button>
+        </form>
+      </div>
+    @endif
+
     @if($errors->any())
       <div class="alert alert-danger">
         @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
@@ -119,16 +129,66 @@
       </div>
 
       <div class="row g-3 mb-4">
-        <div class="col-md-3"><div class="card-box"><div class="text-muted small">Total Views</div><div class="fs-3 fw-bold text-info">{{ $user->portfolio->views_count }}</div></div></div>
-        <div class="col-md-3"><div class="card-box"><div class="text-muted small">Skills</div><div class="fs-3 fw-bold">{{ $user->skills->count() }}</div></div></div>
-        <div class="col-md-3"><div class="card-box"><div class="text-muted small">Projects</div><div class="fs-3 fw-bold">{{ $user->projects->count() }}</div></div></div>
-        <div class="col-md-3"><div class="card-box"><div class="text-muted small">Active Theme</div><div class="fs-6 fw-bold mt-2">{{ $user->selectedTheme?->name ?? 'iPortfolio Classic' }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="card-box"><div class="text-muted small">Total Views</div><div class="fs-3 fw-bold text-info">{{ $user->portfolio->views_count }}</div><small class="text-muted">{{ $analytics['daily_views'] }} today</small></div></div>
+        <div class="col-6 col-md-3"><div class="card-box"><div class="text-muted small">CV Downloads</div><div class="fs-3 fw-bold text-success">{{ $user->portfolio->resume_downloads_count }}</div><small class="text-muted">{{ $user->resumes->count() }} profile(s)</small></div></div>
+        <div class="col-6 col-md-3"><div class="card-box"><div class="text-muted small">Skills / Projects</div><div class="fs-5 fw-bold mt-1">{{ $user->skills->count() }}/{{ $user->plan?->max_skills ?? '∞' }} &bull; {{ $user->projects->count() }}/{{ $user->plan?->max_projects ?? '∞' }}</div><small class="text-muted">{{ $user->plan?->name ?? 'Free' }} Plan</small></div></div>
+        <div class="col-6 col-md-3"><div class="card-box"><div class="text-muted small">Active Theme</div><div class="fs-6 fw-bold mt-2">{{ $user->selectedTheme?->name ?? 'iPortfolio Classic' }}</div></div></div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+          <div class="card-box h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h5 class="fw-bold mb-0">Portfolio Analytics</h5>
+              <form method="GET" action="{{ route('dashboard') }}" class="d-flex flex-wrap gap-2 align-items-center">
+                <input type="hidden" name="tab" value="overview">
+                <input type="date" name="from" value="{{ $analytics['from'] }}" class="form-control form-control-sm" style="width:auto;">
+                <input type="date" name="to" value="{{ $analytics['to'] }}" class="form-control form-control-sm" style="width:auto;">
+                <button class="btn btn-outline-primary btn-sm" type="submit">Apply</button>
+              </form>
+            </div>
+            <div class="row g-2 mb-3 text-center small">
+              <div class="col-3"><div class="p-2 bg-light rounded"><strong>{{ $analytics['daily_views'] }}</strong><div class="text-muted">Today</div></div></div>
+              <div class="col-3"><div class="p-2 bg-light rounded"><strong>{{ $analytics['weekly_views'] }}</strong><div class="text-muted">7 Days</div></div></div>
+              <div class="col-3"><div class="p-2 bg-light rounded"><strong>{{ $analytics['monthly_views'] }}</strong><div class="text-muted">30 Days</div></div></div>
+              <div class="col-3"><div class="p-2 bg-light rounded"><strong>{{ $analytics['range_views'] }}</strong><div class="text-muted">Selected</div></div></div>
+            </div>
+            @php $maxDay = max(1, $analytics['daily_series']->max('count')); @endphp
+            <div class="d-flex align-items-end gap-2 pt-2" style="height:110px;">
+              @foreach($analytics['daily_series'] as $bar)
+                <div class="flex-fill text-center">
+                  <div class="mx-auto rounded-top" style="width:70%;height:{{ max(6, (int) round(($bar['count'] / $maxDay) * 75)) }}px;background:#149ddd;" title="{{ $bar['label'] }}: {{ $bar['count'] }}"></div>
+                  <div style="font-size:10px;" class="text-muted mt-1">{{ $bar['label'] }}</div>
+                </div>
+              @endforeach
+            </div>
+            @if($analytics['top_referrers']->isNotEmpty())
+              <div class="mt-3 pt-2 border-top small">
+                <strong>Top Sources:</strong>
+                @foreach($analytics['top_referrers'] as $ref)
+                  <span class="badge bg-light text-dark border me-1">{{ $ref->referrer }} ({{ $ref->total }})</span>
+                @endforeach
+              </div>
+            @endif
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card-box h-100 text-center">
+            <h5 class="fw-bold mb-2">Portfolio QR Code</h5>
+            <img src="{{ route('portfolio.qr', $user->username) }}" alt="Portfolio QR" class="img-fluid border rounded p-2 mb-3" style="max-width:155px;">
+            <div class="d-grid gap-2">
+              <a href="{{ route('portfolio.qr', $user->username) }}?download=1" class="btn btn-accent btn-sm"><i class="bi bi-qr-code me-1"></i>Download QR PNG</a>
+              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="navigator.clipboard?.writeText('{{ route('portfolio.show', $user->username) }}')"><i class="bi bi-clipboard me-1"></i>Copy Public URL</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="card-box">
         <h5 class="fw-bold mb-3">Quick Links</h5>
         <div class="d-flex flex-wrap gap-2">
-          <a href="{{ route('dashboard', ['tab' => 'profile']) }}" class="btn btn-outline-primary btn-sm">Edit Personal Info</a>
+          <a href="{{ route('dashboard', ['tab' => 'profile']) }}" class="btn btn-outline-primary btn-sm">Edit Personal Info &amp; SEO</a>
+          <a href="{{ route('dashboard', ['tab' => 'resume-manager']) }}" class="btn btn-outline-primary btn-sm">Resume Manager &amp; Builder</a>
           <a href="{{ route('dashboard', ['tab' => 'themes']) }}" class="btn btn-outline-primary btn-sm">Switch Theme (8 Available)</a>
           <a href="{{ route('portfolio.show', $user->username) }}" target="_blank" class="btn btn-accent btn-sm">Open Public Portfolio</a>
         </div>
@@ -159,11 +219,15 @@
             <div class="col-md-4"><label class="form-label small fw-semibold">City</label><input type="text" name="city" class="form-control" value="{{ old('city', $user->portfolio->city) }}"></div>
 
             <div class="col-md-6"><label class="form-label small fw-semibold">Address</label><input type="text" name="address" class="form-control" value="{{ old('address', $user->portfolio->address) }}"></div>
-            <div class="col-md-6"><label class="form-label small fw-semibold">Google Maps Embed URL</label><input type="text" name="map_embed_url" class="form-control" value="{{ old('map_embed_url', $user->portfolio->map_embed_url) }}"></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Google Maps Embed URL (HTTPS)</label><input type="url" name="map_embed_url" class="form-control" value="{{ old('map_embed_url', $user->portfolio->map_embed_url) }}"></div>
+
+            <div class="col-md-4"><label class="form-label small fw-semibold">SEO Meta Title</label><input type="text" name="meta_title" class="form-control" value="{{ old('meta_title', $user->portfolio->meta_title) }}"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">SEO Meta Description</label><input type="text" name="meta_description" class="form-control" value="{{ old('meta_description', $user->portfolio->meta_description) }}"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Custom Domain @if($user->plan && !$user->plan->custom_domain)<span class="badge bg-warning text-dark">Pro</span>@endif</label><input type="text" name="custom_domain" class="form-control" value="{{ old('custom_domain', $user->portfolio->custom_domain) }}" placeholder="e.g. portfolio.yourdomain.com"></div>
 
             <div class="col-md-4"><label class="form-label small fw-semibold">Profile Image</label><input type="file" name="profile_image" class="form-control" accept="image/*"></div>
             <div class="col-md-4"><label class="form-label small fw-semibold">Hero Background Image</label><input type="file" name="hero_image" class="form-control" accept="image/*"></div>
-            <div class="col-md-4"><label class="form-label small fw-semibold">Resume PDF @if($user->portfolio->resume_pdf)<span class="text-success">(Uploaded)</span>@endif</label><input type="file" name="resume_pdf" class="form-control" accept=".pdf"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Open Graph Social Image</label><input type="file" name="og_image" class="form-control" accept="image/*"></div>
 
             <div class="col-12 pt-2">
               <label class="form-label small fw-semibold d-block">Visible Sections</label>
@@ -226,6 +290,7 @@
               <div class="col-md-4"><input type="text" name="location" class="form-control form-control-sm" placeholder="Location"></div>
               <div class="col-md-4"><input type="text" name="start_date" class="form-control form-control-sm" placeholder="Start (e.g. Jan 2023)"></div>
               <div class="col-md-4"><input type="text" name="end_date" class="form-control form-control-sm" placeholder="End (e.g. Present)"></div>
+              <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_current" value="1" id="addExpCur"><label class="form-check-label small" for="addExpCur">Currently working here</label></div></div>
               <div class="col-12"><textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Bullet points (one per line)"></textarea></div>
               <div class="col-12"><input type="text" name="skills_used" class="form-control form-control-sm" placeholder="Skills used"></div>
               <div class="col-12"><button class="btn btn-accent btn-sm" type="submit">Add Experience</button></div>
@@ -645,37 +710,81 @@
 
     @elseif($tab === 'messages')
       <div class="card-box">
-        <h4 class="fw-bold mb-3">Contact Inbox</h4>
-        @forelse($user->contactMessages as $msg)
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h4 class="fw-bold mb-0">Contact Inbox</h4>
+          <form method="GET" action="{{ route('dashboard') }}" class="d-flex flex-wrap gap-2">
+            <input type="hidden" name="tab" value="messages">
+            <input type="text" name="msg_q" value="{{ request('msg_q') }}" class="form-control form-control-sm" placeholder="Search sender or subject" style="width:180px;">
+            <select name="msg_status" class="form-select form-select-sm" style="width:130px;">
+              <option value="">All Status</option>
+              <option value="new" {{ request('msg_status') === 'new' ? 'selected' : '' }}>New</option>
+              <option value="replied" {{ request('msg_status') === 'replied' ? 'selected' : '' }}>Replied</option>
+              <option value="archived" {{ request('msg_status') === 'archived' ? 'selected' : '' }}>Archived</option>
+            </select>
+            <button class="btn btn-outline-primary btn-sm" type="submit">Filter</button>
+          </form>
+        </div>
+        @forelse($messages as $msg)
           <div class="border rounded p-3 mb-3 {{ $msg->is_read ? 'bg-light' : 'border-info' }}">
             <div class="d-flex justify-content-between align-items-center mb-1">
-              <strong>{{ $msg->subject }}</strong>
+              <div><strong>{{ $msg->subject }}</strong> <span class="badge bg-secondary text-uppercase ms-1">{{ $msg->status ?? 'new' }}</span></div>
               <small class="text-muted">{{ $msg->created_at->diffForHumans() }}</small>
             </div>
             <div class="small text-muted mb-2">From: {{ $msg->sender_name }} ({{ $msg->sender_email }})</div>
             <p class="small mb-2">{{ $msg->message }}</p>
+            <form method="POST" action="{{ route('dashboard.messages.update', $msg) }}" class="row g-2 align-items-center mb-2">
+              @csrf @method('PUT')
+              <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                  <option value="new" {{ ($msg->status ?? 'new') === 'new' ? 'selected' : '' }}>New</option>
+                  <option value="replied" {{ $msg->status === 'replied' ? 'selected' : '' }}>Replied</option>
+                  <option value="archived" {{ $msg->status === 'archived' ? 'selected' : '' }}>Archived</option>
+                </select>
+              </div>
+              <div class="col-md-7"><input type="text" name="notes" value="{{ $msg->notes }}" class="form-control form-control-sm" placeholder="Internal note..."></div>
+              <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100" type="submit">Save</button></div>
+            </form>
             <div class="d-flex gap-2">
-              @if(!$msg->is_read)
-                <form method="POST" action="{{ route('dashboard.messages.read', $msg) }}">@csrf<button class="btn btn-outline-success btn-sm">Mark Read</button></form>
-              @endif
-              <form method="POST" action="{{ route('dashboard.messages.destroy', $msg) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">Delete</button></form>
+              <form method="POST" action="{{ route('dashboard.messages.read', $msg) }}">@csrf<button class="btn btn-outline-success btn-sm">{{ $msg->is_read ? 'Mark Unread' : 'Mark Read' }}</button></form>
+              <form method="POST" action="{{ route('dashboard.messages.destroy', $msg) }}" onsubmit="return confirm('Delete this message?');">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">Delete</button></form>
             </div>
           </div>
         @empty
-          <p class="text-muted mb-0">No contact messages yet.</p>
+          <p class="text-muted mb-0">No contact messages match your filter.</p>
         @endforelse
       </div>
 
     @elseif($tab === 'resume-manager')
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
           <h4 class="fw-bold mb-0">Resume Manager &amp; A4 Builder</h4>
-          <small class="text-muted">Upload an existing CV (PDF/DOC/DOCX) or generate a customized A4 resume from your profile.</small>
+          <small class="text-muted">Manage multiple resume profiles, upload CVs, restore versions, or export PDF/DOCX.</small>
         </div>
         <div class="d-flex flex-wrap gap-2">
-          <a href="{{ route('dashboard.resume.download.pdf') }}" class="btn btn-accent btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</a>
-          <a href="{{ route('dashboard.resume.download.docx') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-earmark-word me-1"></i>Download DOCX</a>
+          <a href="{{ route('dashboard.resume.download.pdf', ['resume_id' => $resume->id]) }}" class="btn btn-accent btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</a>
+          <a href="{{ route('dashboard.resume.download.docx', ['resume_id' => $resume->id]) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-earmark-word me-1"></i>Download DOCX</a>
           <button type="button" onclick="document.getElementById('resumePreviewFrame').contentWindow.print()" class="btn btn-outline-dark btn-sm"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+      </div>
+
+      <div class="card-box mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            @foreach($user->resumes as $rProf)
+              <a href="{{ route('dashboard', ['tab' => 'resume-manager', 'resume_id' => $rProf->id]) }}" class="btn btn-sm {{ $rProf->id === $resume->id ? 'btn-dark' : 'btn-outline-secondary' }}">
+                {{ $rProf->title }} @if($rProf->is_default)<span class="badge bg-info text-dark ms-1">Default</span>@endif
+              </a>
+            @endforeach
+            @if(!$resume->is_default)
+              <form method="POST" action="{{ route('dashboard.resume.profiles.default', $resume) }}">@csrf<button class="btn btn-outline-success btn-sm">Set as Default</button></form>
+              <form method="POST" action="{{ route('dashboard.resume.profiles.delete', $resume) }}" onsubmit="return confirm('Delete this resume profile?');">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">Delete Profile</button></form>
+            @endif
+          </div>
+          <form method="POST" action="{{ route('dashboard.resume.profiles.create') }}" class="d-flex gap-2">
+            @csrf
+            <input type="text" name="title" class="form-control form-control-sm" placeholder="New profile title (e.g. Backend CV)" required style="width:210px;">
+            <button class="btn btn-accent btn-sm" type="submit">+ New Profile</button>
+          </form>
         </div>
       </div>
 
@@ -691,16 +800,16 @@
                     <span class="badge bg-info text-dark text-uppercase">{{ $resume->uploaded_file_type }}</span>
                     <span class="small text-muted ms-1">{{ $resume->formattedFileSize() }}</span>
                   </div>
-                  <form method="POST" action="{{ route('dashboard.resume.uploaded.delete') }}">
+                  <form method="POST" action="{{ route('dashboard.resume.uploaded.delete', ['resume_id' => $resume->id]) }}">
                     @csrf @method('DELETE')
                     <button class="btn btn-outline-danger btn-sm" title="Delete uploaded resume"><i class="bi bi-trash"></i></button>
                   </form>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-3">
                   @if($resume->uploaded_file_type === 'pdf')
-                    <a href="{{ route('dashboard.resume.uploaded.preview') }}" target="_blank" class="btn btn-outline-dark btn-sm"><i class="bi bi-eye me-1"></i>Preview PDF</a>
+                    <a href="{{ route('dashboard.resume.uploaded.preview', ['resume_id' => $resume->id]) }}" target="_blank" class="btn btn-outline-dark btn-sm"><i class="bi bi-eye me-1"></i>Preview PDF</a>
                   @endif
-                  <a href="{{ route('dashboard.resume.uploaded.download') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-download me-1"></i>Download Original</a>
+                  <a href="{{ route('dashboard.resume.uploaded.download', ['resume_id' => $resume->id]) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-download me-1"></i>Download Original</a>
                 </div>
               </div>
             @else
@@ -709,6 +818,7 @@
 
             <form method="POST" action="{{ route('dashboard.resume.upload') }}" enctype="multipart/form-data">
               @csrf
+              <input type="hidden" name="resume_id" value="{{ $resume->id }}">
               <label class="form-label small fw-semibold">{{ $resume->uploaded_file_path ? 'Replace Uploaded File' : 'Select File' }} (PDF, DOC, DOCX — max 5MB)</label>
               <div class="input-group input-group-sm">
                 <input type="file" name="resume_file" class="form-control" accept=".pdf,.doc,.docx" required>
@@ -721,6 +831,11 @@
             <h5 class="fw-bold mb-3"><i class="bi bi-sliders text-info me-2"></i>Builder &amp; Customization</h5>
             <form method="POST" action="{{ route('dashboard.resume.settings') }}" class="row g-3">
               @csrf
+              <input type="hidden" name="resume_id" value="{{ $resume->id }}">
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Profile Title</label>
+                <input type="text" name="title" value="{{ $resume->title }}" class="form-control form-control-sm">
+              </div>
               <div class="col-md-6">
                 <label class="form-label small fw-semibold">Template</label>
                 <select name="template" class="form-select form-select-sm">
@@ -791,13 +906,31 @@
           </div>
         </div>
 
-        <div class="col-lg-7">
-          <div class="card-box h-100">
+        <div class="col-lg-7 d-grid gap-4">
+          <div class="card-box">
             <div class="d-flex justify-content-between align-items-center mb-3">
               <h5 class="fw-bold mb-0">Live A4 Resume Preview</h5>
-              <a href="{{ route('dashboard.resume.preview') }}" target="_blank" class="small text-info">Open Full Screen &rarr;</a>
+              <a href="{{ route('dashboard.resume.preview', ['resume_id' => $resume->id]) }}" target="_blank" class="small text-info">Open Full Screen &rarr;</a>
             </div>
-            <iframe id="resumePreviewFrame" src="{{ route('dashboard.resume.preview') }}" style="width:100%;height:780px;border:1px solid #cbd5e1;border-radius:8px;background:#e2e8f0;"></iframe>
+            <iframe id="resumePreviewFrame" src="{{ route('dashboard.resume.preview', ['resume_id' => $resume->id]) }}" style="width:100%;height:720px;border:1px solid #cbd5e1;border-radius:8px;background:#e2e8f0;"></iframe>
+          </div>
+          <div class="card-box">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h5 class="fw-bold mb-0">Version History ({{ $resume->versions->count() }})</h5>
+              <form method="POST" action="{{ route('dashboard.resume.versions.save', $resume) }}" class="d-flex gap-2">
+                @csrf
+                <input type="text" name="version_label" class="form-control form-control-sm" placeholder="Snapshot label (optional)">
+                <button class="btn btn-outline-primary btn-sm" type="submit">Save Snapshot</button>
+              </form>
+            </div>
+            @forelse($resume->versions as $ver)
+              <div class="d-flex justify-content-between align-items-center border-top py-2 small">
+                <div><strong>{{ $ver->version_label }}</strong> <span class="text-muted">({{ $ver->created_at?->diffForHumans() }})</span></div>
+                <form method="POST" action="{{ route('dashboard.resume.versions.restore', $ver) }}">@csrf<button class="btn btn-outline-success btn-sm">Restore</button></form>
+              </div>
+            @empty
+              <p class="small text-muted mb-0">No saved versions yet. Saving settings or clicking "Save Snapshot" creates a version.</p>
+            @endforelse
           </div>
         </div>
       </div>

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ContactMessage extends Model
 {
-    protected $fillable = ['user_id', 'sender_name', 'sender_email', 'subject', 'message', 'is_read'];
+    protected $fillable = ['user_id', 'sender_name', 'sender_email', 'subject', 'message', 'is_read', 'status', 'notes'];
 
     protected function casts(): array
     {

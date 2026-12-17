@@ -32,8 +32,13 @@ class Portfolio extends Model
         'primary_color',
         'secondary_color',
         'font_family',
+        'meta_title',
+        'meta_description',
+        'og_image',
+        'custom_domain',
         'is_published',
         'views_count',
+        'resume_downloads_count',
         'show_facts',
         'show_portfolio',
         'show_services',
@@ -92,5 +97,23 @@ class Portfolio extends Model
             return null;
         }
         return $this->resolveAssetUrl($this->resume_pdf);
+    }
+
+    public function ogImageUrl(): string
+    {
+        return $this->resolveAssetUrl($this->og_image ?: $this->profile_image, 'assets/img/IMG_20220825_202454_1.jpg');
+    }
+
+    public static function isTrustedMapUrl(?string $url): bool
+    {
+        if (!$url) {
+            return false;
+        }
+        $parsed = parse_url($url);
+        if (!$parsed || ($parsed['scheme'] ?? '') !== 'https') {
+            return false;
+        }
+        $host = strtolower($parsed['host'] ?? '');
+        return in_array($host, ['www.google.com', 'maps.google.com'], true);
     }
 }
