@@ -1,38 +1,42 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>Dashboard — {{ $user->name }} | PortfolioHub</title>
-  <link href="https://fonts.googleapis.com/css?family=Open+Sans:400,600|Poppins:500,600,700" rel="stylesheet">
-  <link href="{{ asset('assets/vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
-  <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
-  <link href="{{ asset('assets/vendor/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
-  <style>
-    body { font-family: "Open Sans", sans-serif; background: #f5f8fd; color: #272829; overflow-x: clip; }
-    .sidebar { width: 270px; background: #040b14; min-height: 100vh; color: #fff; position: fixed; top: 0; left: 0; overflow-y: auto; z-index: 100; }
-    .main-wrap { margin-left: 270px; padding: 28px; }
-    .sidebar .nav-link { color: #a8a9b4; border-radius: 8px; padding: 10px 14px; margin-bottom: 4px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
-    .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background: rgba(20, 157, 221, 0.18); }
-    .sidebar .nav-link.active i { color: #149ddd; }
-    .card-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: clamp(16px, 3vw, 24px); }
-    .btn-accent { background: #149ddd; color: #fff; border: none; }
-    .btn-accent:hover { background: #0f88c2; color: #fff; }
-    @media (max-width: 991px) {
-      .sidebar { position: static; width: 100%; min-height: auto; }
-      .main-wrap { margin-left: 0; padding: 16px; }
-    }
-  </style>
-</head>
-<body>
-  <aside class="sidebar p-3 d-flex flex-column justify-content-between">
+@extends('layouts.app-shell')
+@section('title', 'Dashboard — ' . $user->name . ' | PortfolioHub')
+
+@php
+  $tabs = [
+    'overview' => ['Overview', 'bi-speedometer2'],
+    'profile' => ['Profile & About', 'bi-person-lines-fill'],
+    'skills' => ['Skills', 'bi-bar-chart-fill'],
+    'resume' => ['Experience & Edu', 'bi-file-earmark-text'],
+    'resume-manager' => ['Resume Manager', 'bi-file-earmark-pdf'],
+    'projects' => ['Projects', 'bi-kanban'],
+    'services' => ['Services', 'bi-briefcase'],
+    'credentials' => ['Certs & Awards', 'bi-award'],
+    'socials' => ['Socials & Extras', 'bi-share'],
+    'themes' => ['Themes & Colors', 'bi-palette'],
+    'messages' => ['Messages', 'bi-envelope'],
+  ];
+
+  $completionChecks = [
+    !empty($user->portfolio->headline),
+    !empty($user->portfolio->short_bio),
+    !empty($user->portfolio->about_description),
+    $user->skills->isNotEmpty(),
+    $user->experiences->isNotEmpty(),
+    $user->educations->isNotEmpty(),
+    $user->projects->isNotEmpty(),
+    $user->socialLinks->isNotEmpty(),
+  ];
+  $completionPct = (int) round((collect($completionChecks)->filter()->count() / count($completionChecks)) * 100);
+@endphp
+
+@section('sidebar')
     <div>
       <div class="d-flex d-lg-none align-items-center justify-content-between py-1">
         <div class="d-flex align-items-center gap-2">
-          <img src="{{ $user->portfolio->profileImageUrl() }}" class="rounded-circle border border-2 border-secondary" width="38" height="38" style="object-fit:cover;" alt="{{ $user->name }}">
+          <img src="{{ $user->portfolio->profileImageUrl() }}" class="rounded-circle border border-2 border-light border-opacity-25" width="38" height="38" style="object-fit:cover;" alt="{{ $user->name }}">
           <div>
             <div class="fw-bold small lh-sm">{{ $user->portfolio->full_name }}</div>
-            <small class="text-info" style="font-size:11px;">/{{ $user->username }}</small>
+            <small style="font-size:11px;color:#d6ff78;">/{{ $user->username }}</small>
           </div>
         </div>
         <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#dashSidebarMenu" aria-expanded="false" aria-label="Toggle dashboard menu">
@@ -40,27 +44,15 @@
         </button>
       </div>
 
-      <div class="d-none d-lg-block text-center py-3 border-bottom border-secondary border-opacity-25 mb-3">
-        <img src="{{ $user->portfolio->profileImageUrl() }}" class="rounded-circle border border-3 border-secondary mb-2" width="76" height="76" style="object-fit:cover;" alt="{{ $user->name }}">
+      <div class="d-none d-lg-block text-center py-3 border-bottom border-light border-opacity-10 mb-3">
+        <div class="d-flex align-items-center justify-content-center gap-2 mb-3">
+          <span class="brand-mark">P</span>
+          <span class="fw-bold fs-6 manrope">PortfolioHub</span>
+        </div>
+        <img src="{{ $user->portfolio->profileImageUrl() }}" class="rounded-circle border border-3 border-light border-opacity-25 mb-2" width="76" height="76" style="object-fit:cover;" alt="{{ $user->name }}">
         <h6 class="fw-bold mb-0">{{ $user->portfolio->full_name }}</h6>
-        <small class="text-info">/{{ $user->username }}</small>
+        <small style="color:#d6ff78;">/{{ $user->username }}</small>
       </div>
-
-      @php
-        $tabs = [
-          'overview' => ['Overview', 'bi-speedometer2'],
-          'profile' => ['Profile & About', 'bi-person-lines-fill'],
-          'skills' => ['Skills', 'bi-bar-chart-fill'],
-          'resume' => ['Experience & Edu', 'bi-file-earmark-text'],
-          'resume-manager' => ['Resume Manager', 'bi-file-earmark-pdf'],
-          'projects' => ['Projects', 'bi-kanban'],
-          'services' => ['Services', 'bi-briefcase'],
-          'credentials' => ['Certs & Awards', 'bi-award'],
-          'socials' => ['Socials & Extras', 'bi-share'],
-          'themes' => ['Themes & Colors', 'bi-palette'],
-          'messages' => ['Messages', 'bi-envelope'],
-        ];
-      @endphp
 
       <div class="collapse d-lg-block mt-3 mt-lg-0" id="dashSidebarMenu">
         <nav class="nav flex-column">
@@ -74,23 +66,43 @@
           @endforeach
         </nav>
 
-        <div class="pt-3 mt-3 border-top border-secondary border-opacity-25 d-grid gap-2">
-          <a href="{{ route('portfolio.show', $user->username) }}?preview=1" target="_blank" class="btn btn-outline-info btn-sm">
+        <div class="pt-3 mt-3 border-top border-light border-opacity-10 d-grid gap-2">
+          <a href="{{ route('portfolio.show', $user->username) }}?preview=1" target="_blank" class="btn btn-lime btn-sm">
             <i class="bi bi-eye me-1"></i> Preview Portfolio
           </a>
           @if($user->isAdmin())
-            <a href="{{ route('admin.dashboard') }}" class="btn btn-warning btn-sm">Admin Panel</a>
+            <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-warning btn-sm">Admin Panel</a>
           @endif
           <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button class="btn btn-outline-danger btn-sm w-100" type="submit">Logout</button>
+            <button class="btn btn-outline-light btn-sm w-100 opacity-75" type="submit">Logout</button>
           </form>
         </div>
       </div>
     </div>
-  </aside>
+@endsection
 
-  <main class="main-wrap">
+@section('topbar')
+  <div class="d-flex align-items-center gap-2">
+    <h5 class="fw-bold mb-0 manrope">{{ $tabs[$tab][0] ?? 'Dashboard' }}</h5>
+    <span class="badge {{ $user->portfolio->is_published ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary' }}">
+      {{ $user->portfolio->is_published ? 'Live' : 'Draft' }}
+    </span>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <a href="{{ route('portfolio.show', $user->username) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-box-arrow-up-right me-1"></i>/{{ $user->username }}
+    </a>
+    <form method="POST" action="{{ route('dashboard.toggle-publish') }}" class="d-inline">
+      @csrf
+      <button type="submit" class="btn btn-sm {{ $user->portfolio->is_published ? 'btn-outline-danger' : 'btn-accent' }}">
+        {{ $user->portfolio->is_published ? 'Unpublish' : 'Publish Now' }}
+      </button>
+    </form>
+  </div>
+@endsection
+
+@section('content')
     @if(session('success'))
       <div class="alert alert-success alert-dismissible fade show">
         {{ session('success') }}
@@ -114,18 +126,21 @@
     @endif
 
     @if($tab === 'overview')
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-        <div>
-          <h3 class="fw-bold mb-0">Welcome back, {{ $user->name }}</h3>
-          <small class="text-muted">Public URL: <a href="{{ route('portfolio.show', $user->username) }}" target="_blank">{{ url('/' . $user->username) }}</a></small>
+      <div class="card-box mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div>
+            <h5 class="fw-bold mb-0">Welcome back, {{ $user->name }}</h5>
+            <small class="text-muted">Profile Completion: <strong>{{ $completionPct }}%</strong> &bull; Plan: <strong>{{ $user->plan?->name ?? 'Free' }}</strong></small>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('dashboard', ['tab' => 'profile']) }}" class="btn btn-outline-secondary btn-sm">Edit Profile &amp; SEO</a>
+            <a href="{{ route('dashboard', ['tab' => 'resume-manager']) }}" class="btn btn-outline-secondary btn-sm">Resume Builder</a>
+            <a href="{{ route('dashboard', ['tab' => 'themes']) }}" class="btn btn-accent btn-sm">Switch Theme</a>
+          </div>
         </div>
-        <form method="POST" action="{{ route('dashboard.toggle-publish') }}">
-          @csrf
-          <button type="submit" class="btn {{ $user->portfolio->is_published ? 'btn-success' : 'btn-secondary' }}">
-            <i class="bi {{ $user->portfolio->is_published ? 'bi-globe' : 'bi-eye-slash' }} me-1"></i>
-            {{ $user->portfolio->is_published ? 'Published (Click to Unpublish)' : 'Unpublished (Click to Publish)' }}
-          </button>
-        </form>
+        <div class="progress" style="height:8px;background:#e9f0ea;">
+          <div class="progress-bar" style="width:{{ $completionPct }}%;background:#126b50;"></div>
+        </div>
       </div>
 
       <div class="row g-3 mb-4">
@@ -157,7 +172,7 @@
             <div class="d-flex align-items-end gap-2 pt-2" style="height:110px;">
               @foreach($analytics['daily_series'] as $bar)
                 <div class="flex-fill text-center">
-                  <div class="mx-auto rounded-top" style="width:70%;height:{{ max(6, (int) round(($bar['count'] / $maxDay) * 75)) }}px;background:#149ddd;" title="{{ $bar['label'] }}: {{ $bar['count'] }}"></div>
+                  <div class="mx-auto rounded-top" style="width:70%;height:{{ max(6, (int) round(($bar['count'] / $maxDay) * 75)) }}px;background:#126b50;" title="{{ $bar['label'] }}: {{ $bar['count'] }}"></div>
                   <div style="font-size:10px;" class="text-muted mt-1">{{ $bar['label'] }}</div>
                 </div>
               @endforeach
@@ -185,13 +200,21 @@
       </div>
 
       <div class="card-box">
-        <h5 class="fw-bold mb-3">Quick Links</h5>
-        <div class="d-flex flex-wrap gap-2">
-          <a href="{{ route('dashboard', ['tab' => 'profile']) }}" class="btn btn-outline-primary btn-sm">Edit Personal Info &amp; SEO</a>
-          <a href="{{ route('dashboard', ['tab' => 'resume-manager']) }}" class="btn btn-outline-primary btn-sm">Resume Manager &amp; Builder</a>
-          <a href="{{ route('dashboard', ['tab' => 'themes']) }}" class="btn btn-outline-primary btn-sm">Switch Theme (8 Available)</a>
-          <a href="{{ route('portfolio.show', $user->username) }}" target="_blank" class="btn btn-accent btn-sm">Open Public Portfolio</a>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Recent Contact Messages</h5>
+          <a href="{{ route('dashboard', ['tab' => 'messages']) }}" class="small text-accent fw-semibold">View All &rarr;</a>
         </div>
+        @forelse($messages->take(3) as $recentMsg)
+          <div class="d-flex justify-content-between align-items-center border-top py-2 small">
+            <div>
+              <strong>{{ $recentMsg->subject }}</strong>
+              <span class="text-muted">from {{ $recentMsg->sender_name }}</span>
+            </div>
+            <span class="badge bg-light text-dark border">{{ $recentMsg->status ?? 'new' }}</span>
+          </div>
+        @empty
+          <p class="small text-muted mb-0">No contact enquiries yet.</p>
+        @endforelse
       </div>
 
     @elseif($tab === 'profile')
@@ -935,8 +958,4 @@
         </div>
       </div>
     @endif
-  </main>
-
-  <script src="{{ asset('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-</body>
-</html>
+@endsection
