@@ -21,7 +21,7 @@ class PortfolioPlatformTest extends TestCase
 
     public function test_landing_and_seeded_public_portfolios_render_correctly(): void
     {
-        $this->get('/')->assertStatus(200)->assertSee('PortfolioHub')->assertSee('/rsvkg');
+        $this->get('/')->assertStatus(200)->assertSee('PortfolioHub')->assertSee('/vikash');
 
         // Vikash uses preserved iPortfolio Classic theme
         $vikashResponse = $this->get('/vikash');
