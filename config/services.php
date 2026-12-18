@@ -35,4 +35,19 @@ return [
         ],
     ],
 
+    'ai' => [
+        'provider' => env('AI_PROVIDER', 'local'),
+        'openai_key' => env('OPENAI_API_KEY'),
+        'openai_model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
+        'gemini_key' => env('GEMINI_API_KEY'),
+        'gemini_model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
+    ],
+
+    'jobs' => [
+        'adzuna_app_id' => env('ADZUNA_APP_ID'),
+        'adzuna_app_key' => env('ADZUNA_APP_KEY'),
+        'jsearch_key' => env('JSEARCH_API_KEY'),
+        'remotive_enabled' => env('REMOTIVE_PUBLIC_FEED', true),
+    ],
+
 ];

@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ThemeSeeder::class,
             DemoPortfolioSeeder::class,
+            CareerMarketSeeder::class,
         ]);
     }
 }

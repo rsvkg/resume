@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CareerIntelligenceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicPortfolioController;
 use App\Http\Controllers\ResumeController;
@@ -101,6 +102,22 @@ Route::middleware(['auth', 'active'])->prefix('dashboard')->name('dashboard')->g
     Route::delete('/resume/profiles/{resume}', [ResumeController::class, 'deleteProfile'])->name('.resume.profiles.delete');
     Route::post('/resume/{resume}/versions', [ResumeController::class, 'saveVersion'])->name('.resume.versions.save');
     Route::post('/resume/versions/{version}/restore', [ResumeController::class, 'restoreVersion'])->name('.resume.versions.restore');
+});
+
+// AI Career Intelligence Module
+Route::middleware(['auth', 'active'])->prefix('dashboard/career')->name('career.')->group(function () {
+    Route::get('/', [CareerIntelligenceController::class, 'index'])->name('index');
+    Route::post('/analyze', [CareerIntelligenceController::class, 'analyze'])->middleware('throttle:15,1')->name('analyze');
+    Route::put('/results/{result}', [CareerIntelligenceController::class, 'updateExtractedResult'])->name('results.update');
+    Route::delete('/analyses/{analysis}', [CareerIntelligenceController::class, 'deleteAnalysis'])->name('analyses.destroy');
+    Route::post('/preferences', [CareerIntelligenceController::class, 'savePreferences'])->name('preferences.save');
+    Route::post('/jobs/search', [CareerIntelligenceController::class, 'searchJobs'])->middleware('throttle:15,1')->name('jobs.search');
+    Route::post('/jobs/save', [CareerIntelligenceController::class, 'saveJob'])->name('jobs.save');
+    Route::put('/saved/{savedJob}', [CareerIntelligenceController::class, 'updateSavedJob'])->name('saved.update');
+    Route::delete('/saved/{savedJob}', [CareerIntelligenceController::class, 'destroySavedJob'])->name('saved.destroy');
+    Route::post('/skill-gap', [CareerIntelligenceController::class, 'generateSkillGap'])->name('skill-gap');
+    Route::post('/assistant', [CareerIntelligenceController::class, 'askAssistant'])->middleware('throttle:20,1')->name('assistant');
+    Route::get('/report/pdf', [CareerIntelligenceController::class, 'downloadReportPdf'])->name('report.pdf');
 });
 
 // Admin Panel

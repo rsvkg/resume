@@ -64,6 +64,9 @@
               @endif
             </a>
           @endforeach
+          <a href="{{ route('career.index') }}" class="nav-link border border-info border-opacity-25 mt-2">
+            <i class="bi bi-stars text-info"></i> <span>AI Career Intelligence</span>
+          </a>
         </nav>
 
         <div class="pt-3 mt-3 border-top border-light border-opacity-10 d-grid gap-2">

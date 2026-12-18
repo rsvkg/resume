@@ -130,4 +130,44 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(PortfolioView::class);
     }
+
+    public function careerPreference(): HasOne
+    {
+        return $this->hasOne(CareerPreference::class);
+    }
+
+    public function careerAnalyses(): HasMany
+    {
+        return $this->hasMany(CareerAnalysis::class)->latest();
+    }
+
+    public function careerRecommendations(): HasMany
+    {
+        return $this->hasMany(CareerRecommendation::class)->orderByDesc('readiness_percentage');
+    }
+
+    public function skillGapAnalyses(): HasMany
+    {
+        return $this->hasMany(SkillGapAnalysis::class)->latest();
+    }
+
+    public function learningRoadmaps(): HasMany
+    {
+        return $this->hasMany(CareerLearningRoadmap::class)->orderBy('horizon_days');
+    }
+
+    public function jobRecommendations(): HasMany
+    {
+        return $this->hasMany(JobRecommendation::class)->orderByDesc('match_percentage');
+    }
+
+    public function savedJobs(): HasMany
+    {
+        return $this->hasMany(SavedJob::class)->latest();
+    }
+
+    public function careerAssistantMessages(): HasMany
+    {
+        return $this->hasMany(CareerAssistantMessage::class)->latest();
+    }
 }
