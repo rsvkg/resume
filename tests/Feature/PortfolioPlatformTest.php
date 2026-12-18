@@ -88,13 +88,13 @@ class PortfolioPlatformTest extends TestCase
             ->assertSee('Docker');
     }
 
-    public function test_theme_switching_across_all_8_themes(): void
+    public function test_theme_switching_across_all_10_themes(): void
     {
         $vikash = User::where('username', 'vikash')->firstOrFail();
         $this->actingAs($vikash);
 
         $themes = Theme::where('is_active', true)->get();
-        $this->assertCount(8, $themes);
+        $this->assertCount(10, $themes);
 
         foreach ($themes as $theme) {
             $this->post('/dashboard/appearance', [
@@ -108,6 +108,61 @@ class PortfolioPlatformTest extends TestCase
                 ->assertStatus(200)
                 ->assertSee('Vikash Gupta');
         }
+    }
+
+    public function test_modern_developer_and_executive_editorial_themes(): void
+    {
+        $vikash = User::where('username', 'vikash')->firstOrFail(); // Pro plan
+        $rahul = User::where('username', 'rahul')->firstOrFail();   // Free plan
+
+        $modernDev = Theme::where('slug', 'modern-developer')->firstOrFail();
+        $execEd = Theme::where('slug', 'executive-editorial')->firstOrFail();
+
+        // Free user can apply Modern Developer (Free), blocked from Executive Editorial (Pro)
+        $this->actingAs($rahul)->post('/dashboard/appearance', [
+            'selected_theme_id' => $modernDev->id,
+            'primary_color' => '#a6f36b',
+            'secondary_color' => '#0c151b',
+            'font_family' => 'DM Sans',
+        ])->assertRedirect('/dashboard?tab=themes');
+
+        $this->actingAs($rahul)->post('/dashboard/appearance', [
+            'selected_theme_id' => $execEd->id,
+            'primary_color' => '#a45f42',
+            'secondary_color' => '#252820',
+            'font_family' => 'DM Sans',
+        ])->assertSessionHasErrors('selected_theme_id');
+
+        // Pro user can apply Executive Editorial and render with complete data
+        $this->actingAs($vikash)->post('/dashboard/appearance', [
+            'selected_theme_id' => $execEd->id,
+            'primary_color' => '#a45f42',
+            'secondary_color' => '#252820',
+            'font_family' => 'DM Sans',
+        ])->assertRedirect('/dashboard?tab=themes');
+
+        $this->get('/vikash')
+            ->assertStatus(200)
+            ->assertSee('Vikash Gupta')
+            ->assertSee('LPS Web Technology')
+            ->assertSee('Selected projects');
+
+        // Minimal user with missing optional data renders cleanly without errors
+        auth()->logout();
+        $this->post('/register', [
+            'name' => 'Minimal User',
+            'username' => 'minimaluser',
+            'email' => 'minimal@example.com',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ]);
+        $minUser = User::where('username', 'minimaluser')->firstOrFail();
+        $minUser->update(['selected_theme_id' => $modernDev->id]);
+
+        $this->get('/minimaluser')
+            ->assertStatus(200)
+            ->assertSee('Minimal User')
+            ->assertDontSee('Technical toolkit');
     }
 
     public function test_publish_toggle_and_contact_form(): void

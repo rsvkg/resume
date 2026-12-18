@@ -91,6 +91,26 @@ class ThemeSeeder extends Seeder
                 'is_premium' => false,
                 'sort_order' => 8,
             ],
+            [
+                'name' => 'Modern Developer',
+                'slug' => 'modern-developer',
+                'description' => 'Dark navy background with lime green accents, terminal hero intro, skill badges, and project cards.',
+                'view_name' => 'themes.modern-developer',
+                'accent_color' => '#a6f36b',
+                'is_active' => true,
+                'is_premium' => false,
+                'sort_order' => 9,
+            ],
+            [
+                'name' => 'Executive Editorial',
+                'slug' => 'executive-editorial',
+                'description' => 'Ivory, beige, and terracotta editorial layout with classic serif typography and timeline resume.',
+                'view_name' => 'themes.executive-editorial',
+                'accent_color' => '#a45f42',
+                'is_active' => true,
+                'is_premium' => true,
+                'sort_order' => 10,
+            ],
         ];
 
         foreach ($themes as $theme) {

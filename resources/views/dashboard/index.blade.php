@@ -689,20 +689,49 @@
     @elseif($tab === 'themes')
       <div class="card-box">
         <h4 class="fw-bold mb-3">Select Theme &amp; Customize Colors / Fonts</h4>
-        <form method="POST" action="{{ route('dashboard.appearance.update') }}">
+        <form method="POST" action="{{ route('dashboard.appearance.update') }}" id="appearanceForm">
           @csrf
           <div class="row g-3 mb-4">
             @foreach($themes as $theme)
+              @php
+                $isActive = $user->selected_theme_id === $theme->id;
+                $bgThumb = match($theme->slug) {
+                  'modern-developer' => 'background:#0c151b;color:#e9f1f0;',
+                  'executive-editorial' => 'background:#f8f6f0;color:#252820;',
+                  'dark-developer' => 'background:#0d1117;color:#c9d1d9;',
+                  'glassmorphic-neon' => 'background:linear-gradient(135deg,#3b0764,#0f172a);color:#fff;',
+                  'corporate-executive' => 'background:#0f172a;color:#fff;',
+                  'editorial-serif' => 'background:#faf8f5;color:#292524;',
+                  default => 'background:#f1f5f9;color:#0f172a;',
+                };
+              @endphp
               <div class="col-md-6 col-lg-3">
-                <label class="border rounded-3 p-3 d-block h-100 {{ $user->selected_theme_id === $theme->id ? 'border-info bg-info bg-opacity-10' : '' }}" style="cursor:pointer;">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <input type="radio" name="selected_theme_id" value="{{ $theme->id }}" {{ $user->selected_theme_id === $theme->id ? 'checked' : '' }}>
-                    <span class="badge {{ $theme->is_premium ? 'bg-warning text-dark' : 'bg-light text-dark border' }}">{{ $theme->is_premium ? 'Pro' : 'Free' }}</span>
+                <div class="border rounded-3 p-3 d-flex flex-column justify-content-between h-100 {{ $isActive ? 'border-info border-2 bg-info bg-opacity-10' : 'bg-white' }}">
+                  <div>
+                    <div class="rounded-2 p-3 mb-2 position-relative" style="{{ $bgThumb }}min-height:84px;border:1px solid rgba(0,0,0,.08);">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="rounded-circle d-inline-block" style="width:12px;height:12px;background:{{ $theme->accent_color }};"></span>
+                        <span class="badge {{ $theme->is_premium ? 'bg-warning text-dark' : 'bg-light text-dark border' }}" style="font-size:10px;">{{ $theme->is_premium ? 'Pro' : 'Free' }}</span>
+                      </div>
+                      <div style="height:6px;width:65%;border-radius:4px;background:{{ $theme->accent_color }};opacity:.9;margin-bottom:6px;"></div>
+                      <div style="height:4px;width:90%;border-radius:4px;background:currentColor;opacity:.25;"></div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <label class="fw-bold mb-0 small" style="cursor:pointer;">
+                        <input type="radio" name="selected_theme_id" value="{{ $theme->id }}" {{ $isActive ? 'checked' : '' }} class="me-1">
+                        {{ $theme->name }}
+                      </label>
+                      @if($isActive)
+                        <span class="badge bg-success" style="font-size:10px;">Active</span>
+                      @endif
+                    </div>
+                    <div class="small text-muted mb-3" style="font-size:12px;">{{ $theme->description }}</div>
                   </div>
-                  <div class="fw-bold">{{ $theme->name }}</div>
-                  <div class="small text-muted mb-2">{{ $theme->description }}</div>
-                  <a href="{{ route('portfolio.show', $user->username) }}?preview=1&theme={{ $theme->slug }}" target="_blank" class="small text-info">Live Preview &rarr;</a>
-                </label>
+                  <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top">
+                    <a href="{{ route('portfolio.show', $user->username) }}?preview=1&theme={{ $theme->slug }}" target="_blank" class="btn btn-outline-secondary btn-sm flex-fill">Preview</a>
+                    <button type="button" class="btn {{ $isActive ? 'btn-success' : 'btn-accent' }} btn-sm flex-fill" onclick="const r=this.closest('.border').querySelector('input[type=radio]');r.checked=true;document.getElementById('appearanceForm').submit();">{{ $isActive ? 'Applied' : 'Apply' }}</button>
+                  </div>
+                </div>
               </div>
             @endforeach
           </div>
