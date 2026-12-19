@@ -10,6 +10,12 @@ use Illuminate\Support\Facades\Route;
 
 // Public Landing & SEO Routes
 Route::get('/', [PublicPortfolioController::class, 'landing'])->name('home');
+Route::get('/about', [PublicPortfolioController::class, 'about'])->name('page.about');
+Route::get('/contact', [PublicPortfolioController::class, 'contactPage'])->name('page.contact');
+Route::get('/terms', [PublicPortfolioController::class, 'terms'])->name('page.terms');
+Route::get('/privacy', [PublicPortfolioController::class, 'privacy'])->name('page.privacy');
+Route::get('/llms.txt', [PublicPortfolioController::class, 'llmsTxt'])->name('seo.llms');
+Route::get('/.well-known/mcp/server-card.json', [PublicPortfolioController::class, 'mcpServerCard'])->name('mcp.server-card');
 Route::get('/sitemap.xml', [PublicPortfolioController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/robots.txt', [PublicPortfolioController::class, 'robots'])->name('seo.robots');
 

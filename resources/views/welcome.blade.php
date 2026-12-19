@@ -3,6 +3,67 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{ config('app.name', 'PortfolioHub') }} — Make your work impossible to ignore</title>
+<meta name="description" content="Build a dynamic multi-user developer portfolio, A4 PDF/DOCX resume, QR code, and AI career intelligence profile in minutes with {{ $themes->count() }} responsive themes.">
+<link rel="canonical" href="{{ url('/') }}">
+<link rel="alternate" type="text/plain" title="LLMs.txt" href="{{ route('seo.llms') }}">
+@php
+  $jsonLd = [
+    '@context' => 'https://schema.org',
+    '@graph' => [
+      [
+        '@type' => 'Organization',
+        '@id' => url('/#organization'),
+        'name' => 'PortfolioHub',
+        'url' => url('/'),
+        'logo' => asset('assets/img/IMG_20220825_202454_1.jpg'),
+        'description' => 'Multi-user portfolio builder, A4 PDF/DOCX resume generator, and AI career intelligence platform.',
+        'email' => 'contact@portfoliohub.astrosvia.com',
+        'contactPoint' => [
+          '@type' => 'ContactPoint',
+          'contactType' => 'customer support',
+          'email' => 'contact@portfoliohub.astrosvia.com',
+          'url' => route('page.contact'),
+        ],
+        'sameAs' => [
+          'https://github.com/rsvkg/resume',
+          url('/about'),
+          url('/contact'),
+        ],
+      ],
+      [
+        '@type' => 'WebSite',
+        '@id' => url('/#website'),
+        'url' => url('/'),
+        'name' => 'PortfolioHub',
+        'description' => 'Build and publish your professional portfolio and resume online.',
+        'publisher' => ['@id' => url('/#organization')],
+      ],
+      [
+        '@type' => 'WebApplication',
+        '@id' => url('/#app'),
+        'name' => 'PortfolioHub',
+        'url' => url('/'),
+        'applicationCategory' => 'BusinessApplication',
+        'operatingSystem' => 'Web',
+        'offers' => [
+          '@type' => 'Offer',
+          'price' => '0',
+          'priceCurrency' => 'USD',
+        ],
+      ],
+      [
+        '@type' => 'WebPage',
+        '@id' => url('/#webpage'),
+        'url' => url('/'),
+        'name' => 'PortfolioHub — Make your work impossible to ignore',
+        'description' => 'Build a dynamic multi-user developer portfolio, A4 PDF/DOCX resume, and AI career intelligence profile.',
+        'isPartOf' => ['@id' => url('/#website')],
+        'about' => ['@id' => url('/#organization')],
+      ],
+    ],
+  ];
+@endphp
+<script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -118,7 +179,48 @@ footer{padding:34px 0;color:#75837b;font-size:12px}.foot{border-top:1px solid va
 </main>
 <footer><div class="wrap foot">
   <a class="brand" href="{{ route('home') }}"><span class="brandmark">P</span>PortfolioHub</a>
-  <span>© {{ date('Y') }} PortfolioHub. Built for your next chapter.</span>
-  <div class="footlinks"><a href="#features">Features</a><a href="#templates">Templates</a><a href="{{ route('register') }}">Get started</a></div>
+  <span>© {{ date('Y') }} PortfolioHub · <a href="mailto:contact@portfoliohub.astrosvia.com">contact@portfoliohub.astrosvia.com</a></span>
+  <div class="footlinks">
+    <a href="{{ route('page.about') }}">About</a>
+    <a href="{{ route('page.contact') }}">Contact</a>
+    <a href="{{ route('page.terms') }}">Terms</a>
+    <a href="{{ route('page.privacy') }}">Privacy</a>
+    <a href="{{ route('seo.llms') }}">llms.txt</a>
+  </div>
 </div></footer>
+<script>
+(function () {
+  if (typeof navigator !== 'undefined' && navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
+    navigator.modelContext.registerTool({
+      name: 'list_portfolio_themes',
+      description: 'List all active PortfolioHub portfolio themes and their free/pro tiers.',
+      inputSchema: { type: 'object', properties: {} },
+      execute: async function () {
+        return {
+          themes: @json($themes->map(fn ($t) => ['name' => $t->name, 'slug' => $t->slug, 'tier' => $t->is_premium ? 'pro' : 'free'])->values())
+        };
+      }
+    });
+    navigator.modelContext.registerTool({
+      name: 'get_platform_info',
+      description: 'Get PortfolioHub platform details, public pages, and machine-readable endpoints.',
+      inputSchema: { type: 'object', properties: {} },
+      execute: async function () {
+        return {
+          name: 'PortfolioHub',
+          url: @json(url('/')),
+          contactEmail: 'contact@portfoliohub.astrosvia.com',
+          pages: {
+            about: @json(route('page.about')),
+            contact: @json(route('page.contact')),
+            terms: @json(route('page.terms')),
+            privacy: @json(route('page.privacy')),
+            llms: @json(route('seo.llms'))
+          }
+        };
+      }
+    });
+  }
+})();
+</script>
 </body></html>

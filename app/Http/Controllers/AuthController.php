@@ -64,7 +64,7 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
-        $reservedUsernames = ['login', 'register', 'logout', 'dashboard', 'admin', 'up', 'storage', 'assets', 'api', 'forgot-password', 'reset-password', 'email', 'sitemap.xml', 'robots.txt'];
+        $reservedUsernames = ['login', 'register', 'logout', 'dashboard', 'admin', 'up', 'storage', 'assets', 'api', 'forgot-password', 'reset-password', 'email', 'sitemap.xml', 'robots.txt', 'about', 'contact', 'terms', 'privacy', 'llms.txt'];
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
