@@ -46,7 +46,8 @@ footer{padding:34px 0;color:#75837b;font-size:12px}.foot{border-top:1px solid va
       <a class="btn btn-primary" href="{{ route('register') }}">Build my portfolio ↗</a>
       <a class="btn btn-outline" href="#templates">Explore templates →</a>
     </div>
-    <div class="proof"><div class="faces"><i></i><i></i><i></i></div><span>Made for creators, developers &amp; professionals · Live demo: <a href="{{ route('portfolio.show', 'vikash') }}" style="color:var(--lime);font-weight:700">/vikash</a></span></div>
+    @php $demoUser = $featuredUsers->first(); @endphp
+    <div class="proof"><div class="faces"><i></i><i></i><i></i></div><span>Made for creators, developers &amp; professionals @if($demoUser)· Live demo: <a href="{{ route('portfolio.show', $demoUser->username) }}" style="color:var(--lime);font-weight:700">/{{ $demoUser->username }}</a>@endif</span></div>
   </div>
   <div class="visual">
     <div class="glow"></div>

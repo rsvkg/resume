@@ -34,6 +34,7 @@
       color: #fff;
       position: fixed;
       top: 0;
+      bottom: 0;
       left: 0;
       overflow-y: auto;
       z-index: 100;
@@ -105,7 +106,7 @@
       font-family: "Manrope", sans-serif; font-weight: 800; font-size: 15px;
     }
     @media (max-width: 991px) {
-      .app-sidebar { position: static; width: 100%; min-height: auto; }
+      .app-sidebar { position: static; width: 100%; min-height: auto; bottom: auto; }
       .app-main { margin-left: 0; }
       .app-topbar { padding: 12px 16px; position: static; }
       .app-content { padding: 16px; }

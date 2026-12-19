@@ -46,6 +46,20 @@ class DashboardController extends Controller
             'profileStats',
         ]);
 
+        if (!$user->portfolio) {
+            Portfolio::create([
+                'user_id' => $user->id,
+                'full_name' => $user->name,
+                'headline' => 'Portfolio Owner',
+                'email' => $user->email,
+                'primary_color' => '#149ddd',
+                'secondary_color' => '#173b6c',
+                'font_family' => 'Open Sans',
+                'is_published' => false,
+            ]);
+            $user->load('portfolio');
+        }
+
         $themes = Theme::where('is_active', true)->orderBy('sort_order')->get();
         $resumeId = $request->integer('resume_id') ?: null;
         $resume = Resume::forUser($user, $resumeId);

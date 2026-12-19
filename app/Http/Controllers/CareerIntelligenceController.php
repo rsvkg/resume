@@ -217,6 +217,8 @@ class CareerIntelligenceController extends Controller
             'target_role' => ['nullable', 'string', 'max:120'],
             'ai_consent_given' => ['nullable', 'boolean'],
         ]);
+        $data['search_radius_km'] = $data['search_radius_km'] ?? 50;
+        $data['preferred_industry'] = $data['preferred_industry'] ?? 'Software & IT';
         $data['ai_consent_given'] = $request->boolean('ai_consent_given');
 
         CareerPreference::updateOrCreate(['user_id' => Auth::id()], $data);
